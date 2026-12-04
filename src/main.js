@@ -1235,6 +1235,13 @@ async function loadSourceBuildingGeometry() {
     window.__emptyhellBuildingsLoaded = loaded;
     worldReady = loaded === 128;
     window.__emptyhellWorldReady = worldReady;
+    if (!worldReady) return;
+    // Re-sync touch controls after the asynchronous world bootstrap. This is the
+    // authoritative ready-state gate for mobile input and prevents initialization
+    // timing from leaving the controls hidden after the world becomes playable.
+    if (!pauseOpen && !mapOpen && interactionPanel?.classList.contains('hidden') !== false) {
+      setTouchControlsVisible(true);
+    }
     console.info('Source-aligned building polygons loaded:',loaded);
   } catch(error) {
     window.__emptyhellBuildingsLoaded = 0;
@@ -1541,6 +1548,7 @@ function setTouchControlsVisible(visible) {
   if (!controls || !controlsEnabled) return;
   controls.style.visibility = visible ? 'visible' : 'hidden';
   controls.style.opacity = visible ? '1' : '0';
+  controls.setAttribute('aria-hidden', visible ? 'false' : 'true');
 }
 setTouchControlsVisible(true);
 function togglePause(open) {
