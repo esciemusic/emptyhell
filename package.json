@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "dev": "vite"
+    "dev": "vite",
+    "test:unit": "node --test tests/unit/**/*.test.js"
   },
   "devDependencies": {
     "vite": "^7.1.7",
-    "rollup": "4.62.4"
+    "rollup": "4.62.4",
+    "three": "^0.180.0"
   }
 }
