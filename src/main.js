@@ -1549,8 +1549,9 @@ function setTouchControlsVisible(visible) {
 
 function syncTouchControls() {
   if (!controlsEnabled) return;
-  const interactionClosed = typeof interactionPanel === 'undefined' || interactionPanel.classList.contains('hidden');
-  setTouchControlsVisible(worldReady && !pauseOpen && !mapOpen && interactionClosed);
+  // Interaction is a gameplay modal, not a movement lock. Keep the touch
+  // controls available so the player can dismiss/continue without losing input.
+  setTouchControlsVisible(worldReady && !pauseOpen && !mapOpen);
 }
 function togglePause(open) {
   pauseOpen = open;
