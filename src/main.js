@@ -1915,6 +1915,11 @@ function animate() {
   }
 
   updateInteraction();
+  // Keep touch controls derived from the authoritative modal state every frame.
+  // This closes any initialization-order race between async world loading and UI state.
+  if (controlsEnabled) {
+    setTouchControlsVisible(!pauseOpen && !mapOpen && interactionPanel.classList.contains('hidden'));
+  }
   const mapX = ((player.position.x - WORLD.minX) / (WORLD.maxX - WORLD.minX)) * 100;
   const mapZ = ((player.position.z - WORLD.minZ) / (WORLD.maxZ - WORLD.minZ)) * 100;
   mapPlayer.style.left = mapX + '%';
