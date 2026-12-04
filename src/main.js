@@ -1236,12 +1236,8 @@ async function loadSourceBuildingGeometry() {
     worldReady = loaded === 128;
     window.__emptyhellWorldReady = worldReady;
     if (!worldReady) return;
-    // Re-sync touch controls after the asynchronous world bootstrap. This is the
-    // authoritative ready-state gate for mobile input and prevents initialization
-    // timing from leaving the controls hidden after the world becomes playable.
-    if (!pauseOpen && !mapOpen && interactionPanel?.classList.contains('hidden') !== false) {
-      setTouchControlsVisible(true);
-    }
+    // World readiness is the gate for mobile controls; modal state remains authoritative.
+    syncTouchControls();
     console.info('Source-aligned building polygons loaded:',loaded);
   } catch(error) {
     window.__emptyhellBuildingsLoaded = 0;
@@ -1550,11 +1546,16 @@ function setTouchControlsVisible(visible) {
   controls.style.opacity = visible ? '1' : '0';
   controls.setAttribute('aria-hidden', visible ? 'false' : 'true');
 }
-setTouchControlsVisible(true);
+
+function syncTouchControls() {
+  if (!controlsEnabled) return;
+  const interactionClosed = typeof interactionPanel === 'undefined' || interactionPanel.classList.contains('hidden');
+  setTouchControlsVisible(worldReady && !pauseOpen && !mapOpen && interactionClosed);
+}
 function togglePause(open) {
   pauseOpen = open;
   pause.classList.toggle('hidden', !open);
-  setTouchControlsVisible(!open && !mapOpen && interactionPanel?.classList.contains('hidden') === true);
+  syncTouchControls();
   if (open && document.pointerLockElement) document.exitPointerLock();
 }
 
@@ -1667,7 +1668,7 @@ touchPause?.addEventListener('pointerdown', event => {
 resume.addEventListener('click', () => {
   pauseOpen = false;
   pause.classList.add('hidden');
-  setTouchControlsVisible(!mapOpen && interactionPanel.classList.contains('hidden'));
+  syncTouchControls();
   lockGame();
 });
 
@@ -1767,21 +1768,21 @@ function openInteraction(target) {
   interactionTitle.textContent = data.title;
   interactionText.textContent = data.text;
   interactionPanel.classList.remove('hidden');
-  setTouchControlsVisible(false);
+  syncTouchControls();
   if (document.pointerLockElement) document.exitPointerLock();
 }
 
 function toggleMap(open) {
   mapOpen = open;
   mapOverlay.classList.toggle('hidden', !open);
-  setTouchControlsVisible(!open && !pauseOpen && interactionPanel.classList.contains('hidden'));
+  syncTouchControls();
   if (open && document.pointerLockElement) document.exitPointerLock();
   if (!open && !pauseOpen) lockGame();
 }
 
 interactionClose.addEventListener('click', () => {
   interactionPanel.classList.add('hidden');
-  setTouchControlsVisible(!pauseOpen && !mapOpen);
+  syncTouchControls();
   if (!pauseOpen && !mapOpen) lockGame();
 });
 
@@ -1917,9 +1918,7 @@ function animate() {
   updateInteraction();
   // Keep touch controls derived from the authoritative modal state every frame.
   // This closes any initialization-order race between async world loading and UI state.
-  if (controlsEnabled) {
-    setTouchControlsVisible(!pauseOpen && !mapOpen && interactionPanel.classList.contains('hidden'));
-  }
+  syncTouchControls();
   const mapX = ((player.position.x - WORLD.minX) / (WORLD.maxX - WORLD.minX)) * 100;
   const mapZ = ((player.position.z - WORLD.minZ) / (WORLD.maxZ - WORLD.minZ)) * 100;
   mapPlayer.style.left = mapX + '%';
