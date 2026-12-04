@@ -1,4 +1,7 @@
-import * as THREE from 'three';
+function damp(current, target, smoothing, dt) {
+  const t = 1 - Math.exp(-smoothing * dt);
+  return current + (target - current) * t;
+}
 
 /**
  * Pure player locomotion controller.
@@ -14,22 +17,24 @@ export class PlayerMovementController {
   }
 
   update({ input, sprinting, velocity, dt }) {
-    const direction = input.clone();
-    if (direction.lengthSq() > 1) direction.normalize();
+    const length = Math.hypot(input.x, input.z);
+    const nx = length > 1 ? input.x / length : input.x;
+    const nz = length > 1 ? input.z / length : input.z;
+    const hasInput = Math.hypot(nx, nz) > 0;
 
     const speed = sprinting ? this.runSpeed : this.walkSpeed;
     const response = sprinting ? this.runResponse : this.walkResponse;
 
-    if (direction.lengthSq() > 0) {
-      velocity.x = THREE.MathUtils.damp(velocity.x, direction.x * speed, response, dt);
-      velocity.z = THREE.MathUtils.damp(velocity.z, direction.z * speed, response, dt);
+    if (hasInput) {
+      velocity.x = damp(velocity.x, nx * speed, response, dt);
+      velocity.z = damp(velocity.z, nz * speed, response, dt);
     } else {
-      velocity.x = THREE.MathUtils.damp(velocity.x, 0, this.stopResponse, dt);
-      velocity.z = THREE.MathUtils.damp(velocity.z, 0, this.stopResponse, dt);
+      velocity.x = damp(velocity.x, 0, this.stopResponse, dt);
+      velocity.z = damp(velocity.z, 0, this.stopResponse, dt);
     }
 
     return {
-      direction,
+      direction: { x: nx, z: nz },
       velocity,
       speed: Math.hypot(velocity.x, velocity.z),
       sprinting
