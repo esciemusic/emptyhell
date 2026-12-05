@@ -1572,7 +1572,9 @@ function lockGame() {
 renderer.domElement.addEventListener('click', lockGame);
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === renderer.domElement;
-  if (!locked && !pauseOpen) togglePause(true);
+  // Touch play has no browser pointer-lock lifecycle. A touch gesture or
+  // emulated touch environment must never enter the desktop pause path.
+  if (!touchDevice && !locked && !pauseOpen) togglePause(true);
 });
 document.addEventListener('mousemove', e => {
   if (!locked || pauseOpen || touchDevice) return;
