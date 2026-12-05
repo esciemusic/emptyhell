@@ -1,4 +1,8 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+import { PlayerMovementController } from './player/movement.js';
+import { PlayerCameraController } from './player/camera.js';
+import { selectInteractionTarget } from './player/interaction.js';
+import { TraceEmitter } from './player/trace.js';
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b1016);
@@ -1231,6 +1235,9 @@ async function loadSourceBuildingGeometry() {
     window.__emptyhellBuildingsLoaded = loaded;
     worldReady = loaded === 128;
     window.__emptyhellWorldReady = worldReady;
+    if (!worldReady) return;
+    // World readiness is the gate for mobile controls; modal state remains authoritative.
+    syncTouchControls();
     console.info('Source-aligned building polygons loaded:',loaded);
   } catch(error) {
     window.__emptyhellBuildingsLoaded = 0;
@@ -1537,12 +1544,19 @@ function setTouchControlsVisible(visible) {
   if (!controls || !controlsEnabled) return;
   controls.style.visibility = visible ? 'visible' : 'hidden';
   controls.style.opacity = visible ? '1' : '0';
+  controls.setAttribute('aria-hidden', visible ? 'false' : 'true');
 }
-setTouchControlsVisible(true);
+
+function syncTouchControls() {
+  if (!controlsEnabled) return;
+  // Interaction is a gameplay modal, not a movement lock. Keep the touch
+  // controls available so the player can dismiss/continue without losing input.
+  setTouchControlsVisible(worldReady && !pauseOpen && !mapOpen);
+}
 function togglePause(open) {
   pauseOpen = open;
   pause.classList.toggle('hidden', !open);
-  setTouchControlsVisible(!open && !mapOpen && interactionPanel?.classList.contains('hidden') === true);
+  syncTouchControls();
   if (open && document.pointerLockElement) document.exitPointerLock();
 }
 
@@ -1558,7 +1572,9 @@ function lockGame() {
 renderer.domElement.addEventListener('click', lockGame);
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === renderer.domElement;
-  if (!locked && !pauseOpen) togglePause(true);
+  // Touch play has no browser pointer-lock lifecycle. A touch gesture or
+  // emulated touch environment must never enter the desktop pause path.
+  if (!touchDevice && !locked && !pauseOpen) togglePause(true);
 });
 document.addEventListener('mousemove', e => {
   if (!locked || pauseOpen || touchDevice) return;
@@ -1655,7 +1671,7 @@ touchPause?.addEventListener('pointerdown', event => {
 resume.addEventListener('click', () => {
   pauseOpen = false;
   pause.classList.add('hidden');
-  setTouchControlsVisible(!mapOpen && interactionPanel.classList.contains('hidden'));
+  syncTouchControls();
   lockGame();
 });
 
@@ -1707,16 +1723,15 @@ function addRailwayToMap(features) {
 buildWorldMap();
 let activeInteraction = null;
 let mapOpen = false;
+const traceEmitter = new TraceEmitter();
+window.__emptyhellTraceEvents = traceEmitter.events;
 
 function nearestInteraction() {
   if (!locked || pauseOpen || mapOpen) return null;
   const ray = new THREE.Raycaster();
   ray.setFromCamera(new THREE.Vector2(0, 0), camera);
   const hits = ray.intersectObjects(interactables, false);
-  if (!hits.length) return null;
-  const hit = hits[0];
-  if (hit.distance > 5.5) return null;
-  return hit.object;
+  return selectInteractionTarget(hits, { maxDistance: 5.5 });
 }
 
 function updateInteraction() {
@@ -1743,24 +1758,34 @@ function openInteraction(target) {
   if (target.userData === signalFragment?.userData && target.userData.fragmentState === 'active') findSignalFragment();
   if (target.userData === signalTerminal?.userData && target.userData.trailState === 'active') reachSignalTrail();
   const data = target.userData.interaction;
+  traceEmitter.emit({
+    location: {
+      x: Number(player.position.x.toFixed(2)),
+      z: Number(player.position.z.toFixed(2))
+    },
+    target: target.userData.traceId || data.title,
+    action: 'interact',
+    result: data.title,
+    worldStateChange: target.userData.worldStateChange || null
+  });
   interactionTitle.textContent = data.title;
   interactionText.textContent = data.text;
   interactionPanel.classList.remove('hidden');
-  setTouchControlsVisible(false);
+  syncTouchControls();
   if (document.pointerLockElement) document.exitPointerLock();
 }
 
 function toggleMap(open) {
   mapOpen = open;
   mapOverlay.classList.toggle('hidden', !open);
-  setTouchControlsVisible(!open && !pauseOpen && interactionPanel.classList.contains('hidden'));
+  syncTouchControls();
   if (open && document.pointerLockElement) document.exitPointerLock();
   if (!open && !pauseOpen) lockGame();
 }
 
 interactionClose.addEventListener('click', () => {
   interactionPanel.classList.add('hidden');
-  setTouchControlsVisible(!pauseOpen && !mapOpen);
+  syncTouchControls();
   if (!pauseOpen && !mapOpen) lockGame();
 });
 
@@ -1781,6 +1806,19 @@ mapClose.addEventListener('click', () => toggleMap(false));
 
 const velocity = new THREE.Vector3();
 const direction = new THREE.Vector3();
+const movementController = new PlayerMovementController({
+  walkSpeed: 3.6,
+  runSpeed: 7,
+  walkResponse: 18,
+  runResponse: 16,
+  stopResponse: 24
+});
+const cameraController = new PlayerCameraController({
+  distance: 5.05,
+  height: 1.28,
+  minDistance: 0.8,
+  collisionMargin: 0.18
+});
 const clock = new THREE.Clock();
 const cameraPosition = new THREE.Vector3();
 const cameraLookTarget = new THREE.Vector3();
@@ -1788,8 +1826,6 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matc
 let cameraInitialized = false;
 
 function move(dt) {
-  // Stable frame-rate-independent damping keeps desktop and touch movement consistent.
-
   if (!locked || pauseOpen || !worldReady) return;
 
   direction.set(0,0,0);
@@ -1801,72 +1837,55 @@ function move(dt) {
     direction.x += touchAxes.x;
     direction.z += touchAxes.z;
   }
-  if (direction.lengthSq()) direction.normalize();
 
   const sprinting = keys.has('ShiftLeft') || keys.has('ShiftRight');
-  const speed = sprinting ? 7 : 3.6;
-  const response = sprinting ? 16 : 18;
-  if (direction.lengthSq()) {
-    velocity.x = THREE.MathUtils.damp(velocity.x, direction.x * speed, response, dt);
-    velocity.z = THREE.MathUtils.damp(velocity.z, direction.z * speed, response, dt);
-  } else {
-    velocity.x = THREE.MathUtils.damp(velocity.x, 0, 24, dt);
-    velocity.z = THREE.MathUtils.damp(velocity.z, 0, 24, dt);
-  }
+  const movement = movementController.update({
+    input: direction,
+    sprinting,
+    velocity,
+    dt
+  });
 
   const forward = new THREE.Vector3(Math.sin(yaw), 0, -Math.cos(yaw));
   const right = new THREE.Vector3(Math.cos(yaw), 0, Math.sin(yaw));
   const delta = new THREE.Vector3();
-  delta.addScaledVector(forward, velocity.z * dt);
-  delta.addScaledVector(right, velocity.x * dt);
+  delta.addScaledVector(forward, movement.velocity.z * dt);
+  delta.addScaledVector(right, movement.velocity.x * dt);
   tryMove(delta.x, delta.z);
 
-  // Cinematic third-person framing: subtle movement lead and speed-based
-  // distance make the world feel physical without changing traversal.
-  const speedRatio = THREE.MathUtils.clamp(Math.hypot(velocity.x, velocity.z) / 7, 0, 1);
-  const turnLead = reducedMotion ? 0 : THREE.MathUtils.clamp(direction.x * .035, -.05, .05);
-  const cameraDistance = 5.05;
-  const cameraHeight = 1.28;
-  const target = new THREE.Vector3(
-    player.position.x + Math.sin(yaw) * turnLead,
-    player.position.y + cameraHeight,
-    player.position.z + Math.cos(yaw) * turnLead
+  const speedRatio = THREE.MathUtils.clamp(movement.speed / movementController.runSpeed, 0, 1);
+  const rayTarget = new THREE.Vector3(
+    player.position.x,
+    player.position.y + cameraController.height,
+    player.position.z
   );
-  const horizontal = Math.cos(pitch) * cameraDistance;
+  const horizontal = Math.cos(pitch) * cameraController.distance;
   const desired = new THREE.Vector3(
-    target.x - Math.sin(yaw) * horizontal,
-    target.y + Math.sin(pitch) * cameraDistance,
-    target.z - Math.cos(yaw) * horizontal
+    rayTarget.x - Math.sin(yaw) * horizontal,
+    rayTarget.y + Math.sin(pitch) * cameraController.distance,
+    rayTarget.z - Math.cos(yaw) * horizontal
   );
-  const cameraRay = desired.clone().sub(target);
+  const cameraRay = desired.clone().sub(rayTarget);
   const cameraLength = cameraRay.length();
   cameraRay.normalize();
-  const raycaster = new THREE.Raycaster(target, cameraRay, 0.35, cameraLength);
+  const raycaster = new THREE.Raycaster(rayTarget, cameraRay, 0.35, cameraLength);
   const hits = raycaster.intersectObjects(collisionMeshes, false);
-  const safeDistance = hits.length ? Math.max(0.8, hits[0].distance - 0.18) : cameraLength;
-  const cameraTarget = target.clone().addScaledVector(cameraRay, safeDistance);
+  const collisionDistance = hits.length ? hits[0].distance : null;
 
   const targetFov = reducedMotion ? 62 : THREE.MathUtils.lerp(62, 63.2, speedRatio);
   camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 9, dt);
   camera.updateProjectionMatrix();
 
-  const cameraFollow = reducedMotion ? 1 - Math.pow(.00001, dt) : 1 - Math.pow(.000000001, dt);
-  cameraPosition.copy(cameraTarget);
-  if (!cameraInitialized) {
-    camera.position.copy(cameraTarget);
-    cameraInitialized = true;
-  } else {
-    camera.position.lerp(cameraPosition, cameraFollow);
-  }
-
-  const walkBob = reducedMotion ? 0 : Math.sin(clock.elapsedTime * (9.5 + speedRatio * 3.0)) * .006 * speedRatio;
-  const lookAhead = reducedMotion ? 0 : speedRatio * .025;
-  cameraLookTarget.set(
-    target.x + Math.sin(yaw) * lookAhead,
-    target.y + walkBob,
-    target.z + Math.cos(yaw) * lookAhead
-  );
-  camera.lookAt(cameraLookTarget);
+  cameraController.update({
+    player,
+    camera,
+    yaw,
+    pitch,
+    dt,
+    speedRatio,
+    reducedMotion,
+    collisionDistance
+  });
 }
 
 function animate() {
@@ -1900,6 +1919,9 @@ function animate() {
   }
 
   updateInteraction();
+  // Keep touch controls derived from the authoritative modal state every frame.
+  // This closes any initialization-order race between async world loading and UI state.
+  syncTouchControls();
   const mapX = ((player.position.x - WORLD.minX) / (WORLD.maxX - WORLD.minX)) * 100;
   const mapZ = ((player.position.z - WORLD.minZ) / (WORLD.maxZ - WORLD.minZ)) * 100;
   mapPlayer.style.left = mapX + '%';
@@ -1912,6 +1934,7 @@ addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
   cameraInitialized = false;
+  cameraController.reset();
 });
 
 const loadingScreen = document.querySelector('#loading');
