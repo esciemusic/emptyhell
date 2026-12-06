@@ -24,9 +24,6 @@
 }
 
 
-@media (pointer:coarse) {
-  .mobile-controls { display:block !important; }
-}
 
 /* FINAL POLISH / CONTROL HIERARCHY */
 .hud-brand{opacity:.72;letter-spacing:.22em}
