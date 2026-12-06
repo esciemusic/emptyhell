@@ -1468,7 +1468,7 @@ function createPlayerCharacter() {
   hoodString.rotation.z=.22;
   return root;
 }
-const touchDevice = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+const touchDevice = navigator.maxTouchPoints > 0;
 const controlsEnabled = touchDevice || window.matchMedia('(max-width: 600px)').matches;
 const touchAxes = { x: 0, z: 0 };
 let touchLookId = null;
