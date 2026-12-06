@@ -1469,7 +1469,9 @@ function createPlayerCharacter() {
   return root;
 }
 const touchDevice = navigator.maxTouchPoints > 0;
-const controlsEnabled = touchDevice || window.matchMedia('(max-width: 600px)').matches;
+const mobileViewportControls = window.matchMedia('(max-width: 600px)').matches;
+const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+const controlsEnabled = touchDevice && (mobileViewportControls || coarsePointer);
 const touchAxes = { x: 0, z: 0 };
 let touchLookId = null;
 let touchStickId = null;
@@ -1542,6 +1544,7 @@ let pauseOpen = false;
 function setTouchControlsVisible(visible) {
   const controls = document.querySelector('#mobile-controls');
   if (!controls || !controlsEnabled) return;
+  controls.style.display = visible ? 'block' : 'none';
   controls.style.visibility = visible ? 'visible' : 'hidden';
   controls.style.opacity = visible ? '1' : '0';
   controls.setAttribute('aria-hidden', visible ? 'false' : 'true');
