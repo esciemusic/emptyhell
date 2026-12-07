@@ -1471,7 +1471,7 @@ function createPlayerCharacter() {
 const touchDevice = navigator.maxTouchPoints > 0;
 const mobileViewportControls = window.matchMedia('(max-width: 600px)').matches;
 const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
-const controlsEnabled = touchDevice || mobileViewportControls || coarsePointer;
+const controlsEnabled = mobileViewportControls || coarsePointer;
 const touchAxes = { x: 0, z: 0 };
 let touchLookId = null;
 let touchStickId = null;
@@ -1565,7 +1565,7 @@ function togglePause(open) {
 
 function lockGame() {
   if (pauseOpen) return;
-  if (touchDevice) {
+  if (controlsEnabled) {
     locked = true;
     return;
   }
@@ -1577,7 +1577,7 @@ document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === renderer.domElement;
   // Touch play has no browser pointer-lock lifecycle. A touch gesture or
   // emulated touch environment must never enter the desktop pause path.
-  if (!touchDevice && !locked && !pauseOpen) togglePause(true);
+  if (!controlsEnabled && !locked && !pauseOpen) togglePause(true);
 });
 document.addEventListener('mousemove', e => {
   if (!locked || pauseOpen || touchDevice) return;
