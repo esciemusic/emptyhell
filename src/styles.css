@@ -8,7 +8,6 @@
 .touch-action { width:48px; height:48px; border:1px solid rgba(216,212,202,.28); border-radius:50%; background:rgba(5,5,5,.5); color:var(--paper); font:600 11px Inter,system-ui,sans-serif; letter-spacing:.08em; }
 .touch-action:active { background:rgba(47,128,255,.2); border-color:rgba(47,128,255,.7); }
 @media (max-width:600px) {
-  .mobile-controls { display:block !important; }
   .hud-hint { display:none; }
   .hud-crosshair { opacity:.28; }
   .interaction-prompt { bottom:30%; }
