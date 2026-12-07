@@ -1580,7 +1580,7 @@ document.addEventListener('pointerlockchange', () => {
   if (!controlsEnabled && !locked && !pauseOpen) togglePause(true);
 });
 document.addEventListener('mousemove', e => {
-  if (!locked || pauseOpen || touchDevice) return;
+  if (!locked || pauseOpen || controlsEnabled) return;
   yaw -= e.movementX * 0.0025;
   pitch -= e.movementY * 0.0018;
   pitch = THREE.MathUtils.clamp(pitch, -0.05, 0.65);
@@ -1600,7 +1600,7 @@ function resetTouchStick() {
 }
 
 touchStick?.addEventListener('pointerdown', event => {
-  if (!touchDevice) return;
+  if (!controlsEnabled) return;
   event.preventDefault();
   touchStickId = event.pointerId;
   touchStick.setPointerCapture(event.pointerId);
@@ -1836,7 +1836,7 @@ function move(dt) {
   if (keys.has('KeyS')) direction.z += 1;
   if (keys.has('KeyA')) direction.x -= 1;
   if (keys.has('KeyD')) direction.x += 1;
-  if (touchDevice) {
+  if (controlsEnabled) {
     direction.x += touchAxes.x;
     direction.z += touchAxes.z;
   }
