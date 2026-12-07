@@ -1471,7 +1471,7 @@ function createPlayerCharacter() {
 const touchDevice = navigator.maxTouchPoints > 0;
 const mobileViewportControls = window.matchMedia('(max-width: 600px)').matches;
 const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
-const controlsEnabled = touchDevice && (mobileViewportControls || coarsePointer);
+const controlsEnabled = touchDevice || mobileViewportControls || coarsePointer;
 const touchAxes = { x: 0, z: 0 };
 let touchLookId = null;
 let touchStickId = null;
