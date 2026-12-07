@@ -3,6 +3,7 @@ import { PlayerMovementController } from './player/movement.js';
 import { PlayerCameraController } from './player/camera.js';
 import { selectInteractionTarget } from './player/interaction.js';
 import { TraceEmitter } from './player/trace.js';
+import { getInputCapabilities, shouldEnableTouchLook } from './player/input.js';
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b1016);
@@ -13,6 +14,7 @@ camera.position.set(0, 2.0, 8);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true });
 const mobileViewport = window.matchMedia('(max-width: 800px), (pointer: coarse)').matches;
+const inputCapabilities = getInputCapabilities({ width: innerWidth, coarsePointer: window.matchMedia('(pointer: coarse)').matches });
 renderer.setPixelRatio(Math.min(devicePixelRatio, mobileViewport ? 1.35 : 1.8));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
@@ -20,7 +22,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.physicallyCorrectLights = true;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = mobileViewport ? 0.96 : 1.02;
+renderer.toneMappingExposure = mobileViewport ? 0.94 : 1.0;
 renderer.shadowMap.autoUpdate = true;
 document.querySelector('#game').appendChild(renderer.domElement);
 
@@ -1468,10 +1470,7 @@ function createPlayerCharacter() {
   hoodString.rotation.z=.22;
   return root;
 }
-const touchDevice = navigator.maxTouchPoints > 0;
-const mobileViewportControls = window.matchMedia('(max-width: 600px)').matches;
-const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
-const controlsEnabled = mobileViewportControls || coarsePointer;
+const { mobileViewportControls, coarsePointer, controlsEnabled } = inputCapabilities;
 const touchAxes = { x: 0, z: 0 };
 let touchLookId = null;
 let touchStickId = null;
@@ -1631,7 +1630,7 @@ touchStick?.addEventListener('pointerup', releaseTouchStick);
 touchStick?.addEventListener('pointercancel', releaseTouchStick);
 
 touchLook?.addEventListener('pointerdown', event => {
-  if (!touchDevice) return;
+  if (!shouldEnableTouchLook(inputCapabilities)) return;
   event.preventDefault();
   touchLookId = event.pointerId;
   touchLookX = event.clientX;
@@ -1741,8 +1740,9 @@ function updateInteraction() {
   const target = nearestInteraction();
   activeInteraction = target;
   interactionPrompt.classList.toggle('hidden', !target);
+  if (touchInteract) touchInteract.disabled = !target;
   if (target) {
-    interactionPrompt.textContent = 'E  ' + target.userData.interaction.title;
+    interactionPrompt.textContent = 'OBSERVE  ·  ' + target.userData.interaction.title;
   }
 }
 
@@ -1875,7 +1875,7 @@ function move(dt) {
   const hits = raycaster.intersectObjects(collisionMeshes, false);
   const collisionDistance = hits.length ? hits[0].distance : null;
 
-  const targetFov = reducedMotion ? 62 : THREE.MathUtils.lerp(62, 63.2, speedRatio);
+  const targetFov = reducedMotion ? 62 : THREE.MathUtils.lerp(62, 63.0, speedRatio);
   camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 9, dt);
   camera.updateProjectionMatrix();
 
