@@ -1,3 +1,60 @@
+:root{
+  --void:#05070a;
+  --panel:rgba(8,12,16,.78);
+  --panel-strong:rgba(6,9,12,.9);
+  --line:rgba(214,222,230,.16);
+  --line-strong:rgba(214,222,230,.28);
+  --paper:#e7e4dc;
+  --muted:rgba(231,228,220,.58);
+  --blue:#4f8cff;
+  --blue-soft:rgba(79,140,255,.16);
+  --purple:#8a6cff;
+}
+*{box-sizing:border-box}
+html,body,#game{width:100%;height:100%;margin:0;overflow:hidden;background:var(--void)}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--paper);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.loading{position:fixed;inset:0;z-index:100;display:grid;place-content:center;background:radial-gradient(circle at 50% 45%,rgba(31,45,58,.28),rgba(5,7,10,.98) 62%);letter-spacing:.28em;font-size:12px;transition:opacity .5s ease}
+.loading span{display:block;margin-top:10px;text-align:center;font-size:8px;letter-spacing:.2em;color:var(--muted)}
+.loading.hidden{opacity:0;pointer-events:none}
+.hud{position:fixed;inset:0;z-index:20;pointer-events:none}
+.hud-brand{position:absolute;top:18px;left:20px;font-size:12px;font-weight:700}
+.hud-state{position:absolute;top:38px;left:20px;font-size:9px;color:var(--muted)}
+.hud-crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:16px;color:rgba(231,228,220,.7)}
+.hud-hint{position:absolute;left:20px;bottom:18px;font-size:9px;letter-spacing:.12em;color:rgba(231,228,220,.48)}
+.interaction-prompt{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);padding:9px 13px;border:1px solid var(--line);background:rgba(5,8,12,.68);backdrop-filter:blur(10px);font-size:10px;letter-spacing:.14em;white-space:nowrap}
+.pause,.interaction-panel,.map-overlay{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(2,4,6,.58)}
+.pause.hidden,.interaction-panel.hidden,.map-overlay.hidden{display:none}
+.pause-panel,.interaction-card,.map-card{width:min(92vw,560px);border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(16px);padding:26px}
+.pause-panel{max-width:430px}
+.pause-kicker,.interaction-kicker,.map-kicker{font-size:9px;letter-spacing:.2em;color:var(--muted)}
+.pause-panel h1,.interaction-card h2,.map-card h2{margin:10px 0 8px;letter-spacing:.08em;font-weight:600}
+.pause-panel p,.interaction-card p{color:var(--muted);font-size:12px;line-height:1.65}
+.world-status{margin:16px 0;padding:10px;border-left:2px solid var(--blue);background:rgba(79,140,255,.06);font-size:10px;color:var(--muted)}
+.pause button,.interaction-card button,.map-head button{border:1px solid var(--line-strong);background:rgba(231,228,220,.04);padding:10px 14px;cursor:pointer}
+.pause button:hover,.interaction-card button:hover,.map-head button:hover{border-color:rgba(79,140,255,.7);background:var(--blue-soft)}
+.map-card{width:min(94vw,920px);padding:18px}
+.map-head{display:flex;align-items:center;justify-content:space-between}
+.map-head button{width:38px;height:38px;padding:0;font-size:20px}
+.map{position:relative;height:min(68vh,620px);margin-top:14px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(circle at 50% 50%,rgba(38,52,65,.28),rgba(4,7,10,.96))}
+.map-city{position:absolute;top:12px;left:14px;z-index:2;font-size:9px;letter-spacing:.22em;color:var(--muted)}
+.world-map-svg{position:absolute;inset:0;width:100%;height:100%}
+.world-map-svg line{stroke:rgba(231,228,220,.16);stroke-width:1.2}
+.world-map-svg line.major{stroke:rgba(79,140,255,.36);stroke-width:1.8}
+.world-map-svg #map-rail line{stroke:rgba(138,108,255,.35);stroke-dasharray:4 5}
+.world-map-svg #map-park{fill:rgba(90,112,94,.16);stroke:rgba(151,176,155,.25);stroke-width:1}
+.map-zone-label{position:absolute;left:14px;bottom:12px;font-size:9px;letter-spacing:.16em;color:rgba(231,228,220,.5)}
+.map-player{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 5px rgba(79,140,255,.12),0 0 18px rgba(79,140,255,.65);transform:translate(-50%,-50%)}
+.map-foot{margin-top:10px;font-size:8px;line-height:1.5;letter-spacing:.1em;color:var(--muted)}
+.touch-action:disabled{opacity:.3;filter:saturate(.35)}
+@media(max-width:600px){
+  .hud-hint{display:none}
+  .hud-brand{top:14px;left:14px;font-size:11px}
+  .hud-state{top:32px;left:14px;font-size:8px}
+  .interaction-prompt{bottom:28%;font-size:9px}
+  .pause-panel,.interaction-card{padding:22px}
+}
+
 [object Object]
 /* Mobile game controls */
 .mobile-controls { display:none; position:fixed; inset:0; z-index:25; pointer-events:none; touch-action:none; }
