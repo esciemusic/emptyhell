@@ -1879,6 +1879,8 @@ try {
   routineNpcObservations = Number(localStorage.getItem('emptyhell.routine-observations.v1') || 0);
 } catch {}
 window.__emptyhellRoutineNpcReady = true;
+window.__emptyhellRoutineNpcAwarenessReady = true;
+window.__emptyhellRoutineNpcAwareness = routineNpcAwareness;
 
 function updateRoutineNpc(dt = 0) {
   routineNpcAwarenessTimer -= dt;
@@ -1905,6 +1907,7 @@ function updateRoutineNpc(dt = 0) {
       playerAction: visible && activeInteraction ? 'interact' : null
     });
     routineNpc.userData.awareness = routineNpcAwareness;
+    window.__emptyhellRoutineNpcAwareness = routineNpcAwareness;
   }
   const segment = getRoutineSegment(routineNpcRoutine, worldClock.minutes);
   const segment = getRoutineSegment(routineNpcRoutine, worldClock.minutes);
