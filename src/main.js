@@ -4,6 +4,7 @@ import { PlayerCameraController } from './player/camera.js';
 import { selectInteractionTarget } from './player/interaction.js';
 import { TraceEmitter } from './player/trace.js';
 import { getInputCapabilities, shouldEnableTouchLook } from './player/input.js';
+import { WorldClock } from './world/clock.js';
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b1016);
@@ -1823,6 +1824,8 @@ const cameraController = new PlayerCameraController({
   collisionMargin: 0.18
 });
 const clock = new THREE.Clock();
+const worldClock = new WorldClock({ minutes: 8 * 60, minutesPerRealSecond: 1 });
+const worldClockDisplay = document.querySelector('#world-clock');
 const cameraPosition = new THREE.Vector3();
 const cameraLookTarget = new THREE.Vector3();
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1894,6 +1897,8 @@ function move(dt) {
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), .05);
+  worldClock.update(dt);
+  if (worldClockDisplay) worldClockDisplay.textContent = worldClock.display;
   move(dt);
   updateSnow(dt);
 
