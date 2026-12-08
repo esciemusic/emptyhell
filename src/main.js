@@ -14,7 +14,7 @@ camera.position.set(0, 2.0, 8);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true });
 const mobileViewport = window.matchMedia('(max-width: 800px), (pointer: coarse)').matches;
-const inputCapabilities = getInputCapabilities({ width: innerWidth, coarsePointer: window.matchMedia('(pointer: coarse)').matches });
+const inputCapabilities = getInputCapabilities({ width: innerWidth, coarsePointer: window.matchMedia('(pointer: coarse)').matches, maxTouchPoints: navigator.maxTouchPoints });
 renderer.setPixelRatio(Math.min(devicePixelRatio, mobileViewport ? 1.35 : 1.8));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
