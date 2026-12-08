@@ -1960,7 +1960,7 @@ function move(dt) {
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), .05);
-  worldClock.update(dt);
+  if (!pauseOpen && !mapOpen) worldClock.update(dt);
   if (worldClockDisplay) worldClockDisplay.textContent = worldClock.display;
   updateRoutineNpc();
   move(dt);
