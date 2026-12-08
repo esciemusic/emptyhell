@@ -262,6 +262,17 @@ test('EMPTYHELL exposes a live world clock and routine NPC', async ({ page }) =>
   expect(await page.evaluate(() => window.__emptyhellRoutineNpcReady)).toBe(true);
 });
 
+test('EMPTYHELL routine NPC exposes bounded awareness state', async ({ page }) => {
+  await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.__emptyhellWorldReady === true);
+  await page.waitForFunction(() => window.__emptyhellRoutineNpcReady === true);
+  await page.waitForFunction(() => window.__emptyhellRoutineNpcAwarenessReady === true);
+  const awareness = await page.evaluate(() => window.__emptyhellRoutineNpcAwareness);
+  expect(awareness).toHaveProperty('seen');
+  expect(awareness).toHaveProperty('knowledge');
+  expect(Array.isArray(awareness.knowledge)).toBe(true);
+});
+
 test('EMPTYHELL pauses world time with the game', async ({ page }) => {
   await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.__emptyhellWorldReady === true);
