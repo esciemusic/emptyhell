@@ -5,6 +5,7 @@ import { selectInteractionTarget } from './player/interaction.js';
 import { TraceEmitter } from './player/trace.js';
 import { getInputCapabilities, shouldEnableTouchLook } from './player/input.js';
 import { WorldClock } from './world/clock.js';
+import { getRoutineSegment } from './world/routine.js';
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b1016);
@@ -1748,6 +1749,15 @@ function updateInteraction() {
 }
 
 function openInteraction(target) {
+  if (target === routineNpcBody) {
+    routineNpcObservations += 1;
+    try { localStorage.setItem('emptyhell.routine-observations.v1', String(routineNpcObservations)); } catch {}
+    if (routineNpcObservations >= 3) {
+      routineNpcBody.userData.interaction.text = 'You have seen this person here before. The pattern is becoming familiar.';
+    } else if (routineNpcObservations >= 2) {
+      routineNpcBody.userData.interaction.text = 'You recognize them. They seem to return to the same places.';
+    }
+  }
   if (target === powerAccess) activatePowerAccess();
   if (target === chamberReceiver && target.userData.chamberState === 'active') completeChamber();
   if (target === descentHatch && target.userData.descentState === 'active') openDescent();
@@ -1826,6 +1836,59 @@ const cameraController = new PlayerCameraController({
 const clock = new THREE.Clock();
 const worldClock = new WorldClock({ minutes: 8 * 60, minutesPerRealSecond: 1 });
 const worldClockDisplay = document.querySelector('#world-clock');
+const routineNpcRoutine = [
+  { id: 'home', start: 0, end: 480, location: 'home' },
+  { id: 'library', start: 480, end: 720, location: 'library' },
+  { id: 'street', start: 720, end: 1020, location: 'street' },
+  { id: 'home', start: 1020, end: 1440, location: 'home' }
+];
+
+const routineNpcAnchors = {
+  home: new THREE.Vector3(20, 0, 30),
+  library: new THREE.Vector3(-15, 0, 8),
+  street: new THREE.Vector3(44, 0, 28)
+};
+
+const routineNpc = new THREE.Group();
+routineNpc.name = 'Routine NPC';
+const routineNpcCoat = new THREE.MeshStandardMaterial({ color:0x171b20, roughness:.9 });
+const routineNpcSkin = new THREE.MeshStandardMaterial({ color:0x765b4c, roughness:.9 });
+const routineNpcBody = new THREE.Mesh(new THREE.CapsuleGeometry(.28,.55,6,10), routineNpcCoat);
+routineNpcBody.position.y = 1.05;
+routineNpcBody.castShadow = !mobileViewport;
+routineNpcBody.receiveShadow = true;
+routineNpc.add(routineNpcBody);
+const routineNpcHead = new THREE.Mesh(new THREE.SphereGeometry(.22,14,10), routineNpcSkin);
+routineNpcHead.position.y = 1.7;
+routineNpcHead.castShadow = !mobileViewport;
+routineNpc.add(routineNpcHead);
+routineNpcBody.userData.interaction = {
+  title: 'PERSON / OBSERVE',
+  text: 'Someone is here. Nothing about them asks for your attention.'
+};
+routineNpcBody.userData.traceId = 'routine-person';
+routineNpcBody.userData.worldStateChange = 'routine-observed';
+interactables.push(routineNpcBody);
+scene.add(routineNpc);
+let routineNpcSegment = null;
+let routineNpcObservations = 0;
+try {
+  routineNpcObservations = Number(localStorage.getItem('emptyhell.routine-observations.v1') || 0);
+} catch {}
+window.__emptyhellRoutineNpcReady = true;
+
+function updateRoutineNpc() {
+  const segment = getRoutineSegment(routineNpcRoutine, worldClock.minutes);
+  if (!segment) return;
+  if (segment.id !== routineNpcSegment) {
+    routineNpcSegment = segment.id;
+    const anchor = routineNpcAnchors[segment.location];
+    if (anchor) routineNpc.position.copy(anchor);
+  }
+  routineNpc.rotation.y = segment.id === 'street' ? Math.PI * .5 : segment.id === 'library' ? -Math.PI * .25 : 0;
+  routineNpcBody.position.y = 1.05 + (reducedMotion ? 0 : Math.sin(clock.elapsedTime * 1.8) * .018);
+}
+
 const cameraPosition = new THREE.Vector3();
 const cameraLookTarget = new THREE.Vector3();
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1899,6 +1962,7 @@ function animate() {
   const dt = Math.min(clock.getDelta(), .05);
   worldClock.update(dt);
   if (worldClockDisplay) worldClockDisplay.textContent = worldClock.display;
+  updateRoutineNpc();
   move(dt);
   updateSnow(dt);
 
