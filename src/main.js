@@ -6,6 +6,7 @@ import { TraceEmitter } from './player/trace.js';
 import { getInputCapabilities, shouldEnableTouchLook } from './player/input.js';
 import { WorldClock } from './world/clock.js';
 import { getRoutineSegment } from './world/routine.js';
+import { canPerceive, buildAwareness } from './world/perception.js';
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b1016);
@@ -1872,12 +1873,40 @@ interactables.push(routineNpcBody);
 scene.add(routineNpc);
 let routineNpcSegment = null;
 let routineNpcObservations = 0;
+let routineNpcAwareness = buildAwareness({ canSeePlayer: false, distance: null });
+let routineNpcAwarenessTimer = 0;
 try {
   routineNpcObservations = Number(localStorage.getItem('emptyhell.routine-observations.v1') || 0);
 } catch {}
 window.__emptyhellRoutineNpcReady = true;
 
-function updateRoutineNpc() {
+function updateRoutineNpc(dt = 0) {
+  routineNpcAwarenessTimer -= dt;
+  if (routineNpcAwarenessTimer <= 0 && typeof player !== 'undefined') {
+    routineNpcAwarenessTimer = 0.25;
+    const npcEye = new THREE.Vector3();
+    routineNpcHead.getWorldPosition(npcEye);
+    npcEye.y += .08;
+    const playerPoint = player.position.clone();
+    playerPoint.y += 1.45;
+    const toPlayer = playerPoint.sub(npcEye);
+    const distance = toPlayer.length();
+    let lineOfSight = false;
+    if (distance > 0) {
+      toPlayer.normalize();
+      const sightRay = new THREE.Raycaster(npcEye, toPlayer, .2, distance);
+      const blockers = sightRay.intersectObjects(collisionMeshes, false);
+      lineOfSight = blockers.length === 0;
+    }
+    const visible = canPerceive({ distance, radius: 8, lineOfSight });
+    routineNpcAwareness = buildAwareness({
+      canSeePlayer: visible,
+      distance,
+      playerAction: visible && activeInteraction ? 'interact' : null
+    });
+    routineNpc.userData.awareness = routineNpcAwareness;
+  }
+  const segment = getRoutineSegment(routineNpcRoutine, worldClock.minutes);
   const segment = getRoutineSegment(routineNpcRoutine, worldClock.minutes);
   if (!segment) return;
   if (segment.id !== routineNpcSegment) {
@@ -1962,7 +1991,7 @@ function animate() {
   const dt = Math.min(clock.getDelta(), .05);
   if (!pauseOpen && !mapOpen) worldClock.update(dt);
   if (worldClockDisplay) worldClockDisplay.textContent = worldClock.display;
-  updateRoutineNpc();
+  updateRoutineNpc(dt);
   move(dt);
   updateSnow(dt);
 
