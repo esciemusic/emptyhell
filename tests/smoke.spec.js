@@ -254,6 +254,14 @@ test('EMPTYHELL mobile controls are usable and pause-safe', async ({ browser }) 
 });
 
 
+test('EMPTYHELL exposes a live world clock and routine NPC', async ({ page }) => {
+  await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.__emptyhellWorldReady === true);
+  await page.waitForFunction(() => window.__emptyhellRoutineNpcReady === true);
+  await expect(page.locator('#world-clock')).toHaveText(/\\d{2}:\\d{2}/);
+  expect(await page.evaluate(() => window.__emptyhellRoutineNpcReady)).toBe(true);
+});
+
 test('EMPTYHELL keyboard focus remains visible for core controls', async ({ page }) => {
   await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
   await page.keyboard.press('Escape');
