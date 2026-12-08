@@ -262,6 +262,19 @@ test('EMPTYHELL exposes a live world clock and routine NPC', async ({ page }) =>
   expect(await page.evaluate(() => window.__emptyhellRoutineNpcReady)).toBe(true);
 });
 
+test('EMPTYHELL pauses world time with the game', async ({ page }) => {
+  await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.__emptyhellWorldReady === true);
+  const before = await page.locator('#world-clock').textContent();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause')).not.toHaveClass(/hidden/);
+  await page.waitForTimeout(1200);
+  const duringPause = await page.locator('#world-clock').textContent();
+  expect(duringPause).toBe(before);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause')).toHaveClass(/hidden/);
+});
+
 test('EMPTYHELL keyboard focus remains visible for core controls', async ({ page }) => {
   await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
   await page.keyboard.press('Escape');
