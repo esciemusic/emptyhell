@@ -1845,7 +1845,7 @@ const routineNpcRoutine = [
 
 const routineNpcAnchors = {
   home: new THREE.Vector3(20, 0, 30),
-  library: new THREE.Vector3(-15, 0, 8),
+  library: new THREE.Vector3(-20, 0, 12),
   street: new THREE.Vector3(44, 0, 28)
 };
 
