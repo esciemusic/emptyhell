@@ -1910,7 +1910,6 @@ function updateRoutineNpc(dt = 0) {
     window.__emptyhellRoutineNpcAwareness = routineNpcAwareness;
   }
   const segment = getRoutineSegment(routineNpcRoutine, worldClock.minutes);
-  const segment = getRoutineSegment(routineNpcRoutine, worldClock.minutes);
   if (!segment) return;
   if (segment.id !== routineNpcSegment) {
     routineNpcSegment = segment.id;
