@@ -7,6 +7,7 @@ import { getInputCapabilities, shouldEnableTouchLook } from './player/input.js';
 import { WorldClock } from './world/clock.js';
 import { getRoutineSegment } from './world/routine.js';
 import { canPerceive, buildAwareness } from './world/perception.js';
+import { createMemory, rememberObservation, learnFact, hasFact } from './world/knowledge.js';
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b1016);
@@ -1752,10 +1753,25 @@ function updateInteraction() {
 function openInteraction(target) {
   if (target === routineNpcBody) {
     routineNpcObservations += 1;
-    try { localStorage.setItem('emptyhell.routine-observations.v1', String(routineNpcObservations)); } catch {}
-    if (routineNpcObservations >= 3) {
+    const observedSegment = routineNpcSegment || 'unknown';
+    routineNpcObservedSegments.add(observedSegment);
+    try {
+      localStorage.setItem('emptyhell.routine-observations.v1', String(routineNpcObservations));
+      localStorage.setItem('emptyhell.routine-observed-segments.v1', JSON.stringify([...routineNpcObservedSegments]));
+    } catch {}
+    if (routineNpcObservedSegments.size >= 3) {
+      learnFact(routineNpcMemory, {
+        id: 'routine-person-pattern',
+        type: 'routine',
+        value: 'moves-between-recurring-places',
+        confidence: 0.9,
+        source: 'repeated-observation'
+      });
+      try { localStorage.setItem('emptyhell.routine-memory.v1', JSON.stringify(routineNpcMemory)); } catch {}
+    }
+    if (routineNpcObservedSegments.size >= 3) {
       routineNpcBody.userData.interaction.text = 'You have seen this person here before. The pattern is becoming familiar.';
-    } else if (routineNpcObservations >= 2) {
+    } else if (routineNpcObservedSegments.size >= 2) {
       routineNpcBody.userData.interaction.text = 'You recognize them. They seem to return to the same places.';
     }
   }
@@ -1873,10 +1889,15 @@ interactables.push(routineNpcBody);
 scene.add(routineNpc);
 let routineNpcSegment = null;
 let routineNpcObservations = 0;
+let routineNpcObservedSegments = new Set();
+let routineNpcMemory = createMemory();
 let routineNpcAwareness = buildAwareness({ canSeePlayer: false, distance: null });
 let routineNpcAwarenessTimer = 0;
 try {
   routineNpcObservations = Number(localStorage.getItem('emptyhell.routine-observations.v1') || 0);
+  routineNpcObservedSegments = new Set(JSON.parse(localStorage.getItem('emptyhell.routine-observed-segments.v1') || '[]'));
+  const storedMemory = JSON.parse(localStorage.getItem('emptyhell.routine-memory.v1') || 'null');
+  if (storedMemory && Array.isArray(storedMemory.observations) && Array.isArray(storedMemory.facts)) routineNpcMemory = storedMemory;
 } catch {}
 window.__emptyhellRoutineNpcReady = true;
 window.__emptyhellRoutineNpcAwarenessReady = true;
@@ -1906,6 +1927,23 @@ function updateRoutineNpc(dt = 0) {
       distance,
       playerAction: visible && activeInteraction ? 'interact' : null
     });
+    if (visible) {
+      rememberObservation(routineNpcMemory, {
+        type: 'player-seen',
+        value: routineNpcSegment || 'unknown',
+        at: worldClock.minutes
+      });
+      if (routineNpcMemory.observations.length >= 2) {
+        learnFact(routineNpcMemory, {
+          id: 'player-familiar',
+          type: 'player-familiarity',
+          value: 'seen-before',
+          confidence: Math.min(1, routineNpcMemory.observations.length / 5),
+          source: 'repeated-observation'
+        });
+      }
+      try { localStorage.setItem('emptyhell.routine-memory.v1', JSON.stringify(routineNpcMemory)); } catch {}
+    }
     routineNpc.userData.awareness = routineNpcAwareness;
     window.__emptyhellRoutineNpcAwareness = routineNpcAwareness;
   }
