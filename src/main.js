@@ -1851,7 +1851,15 @@ const cameraController = new PlayerCameraController({
   collisionMargin: 0.18
 });
 const clock = new THREE.Clock();
-const worldClock = new WorldClock({ minutes: 8 * 60, minutesPerRealSecond: 1 });
+const worldClockStorageKey = 'emptyhell.world-clock.v1';
+const savedWorldMinutes = (() => {
+  try {
+    const value = Number(localStorage.getItem(worldClockStorageKey));
+    return Number.isFinite(value) ? value : 8 * 60;
+  } catch { return 8 * 60; }
+})();
+const worldClock = new WorldClock({ minutes: savedWorldMinutes, minutesPerRealSecond: 1 });
+let worldClockSaveTimer = 0;
 const worldClockDisplay = document.querySelector('#world-clock');
 const routineNpcRoutine = [
   { id: 'home', start: 0, end: 480, location: 'home' },
@@ -1893,6 +1901,7 @@ let routineNpcObservedSegments = new Set();
 let routineNpcMemory = createMemory();
 let routineNpcAwareness = buildAwareness({ canSeePlayer: false, distance: null });
 let routineNpcAwarenessTimer = 0;
+let routineNpcLastMemoryObservation = -Infinity;
 try {
   routineNpcObservations = Number(localStorage.getItem('emptyhell.routine-observations.v1') || 0);
   routineNpcObservedSegments = new Set(JSON.parse(localStorage.getItem('emptyhell.routine-observed-segments.v1') || '[]'));
@@ -1927,7 +1936,8 @@ function updateRoutineNpc(dt = 0) {
       distance,
       playerAction: visible && activeInteraction ? 'interact' : null
     });
-    if (visible) {
+    if (visible && worldClock.minutes - routineNpcLastMemoryObservation >= 5) {
+      routineNpcLastMemoryObservation = worldClock.minutes;
       rememberObservation(routineNpcMemory, {
         type: 'player-seen',
         value: routineNpcSegment || 'unknown',
@@ -2030,6 +2040,11 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), .05);
   if (!pauseOpen && !mapOpen) worldClock.update(dt);
+  worldClockSaveTimer += dt;
+  if (worldClockSaveTimer >= 10) {
+    worldClockSaveTimer = 0;
+    try { localStorage.setItem(worldClockStorageKey, String(worldClock.minutes)); } catch {}
+  }
   if (worldClockDisplay) worldClockDisplay.textContent = worldClock.display;
   updateRoutineNpc(dt);
   move(dt);
@@ -2069,6 +2084,10 @@ function animate() {
   mapPlayer.style.top = mapZ + '%';
   renderer.render(scene, camera);
 }
+
+addEventListener('beforeunload', () => {
+  try { localStorage.setItem(worldClockStorageKey, String(worldClock.minutes)); } catch {}
+});
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
