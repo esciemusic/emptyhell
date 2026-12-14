@@ -8,6 +8,7 @@ import { WorldClock } from './world/clock.js';
 import { getRoutineSegment } from './world/routine.js';
 import { canPerceive, buildAwareness } from './world/perception.js';
 import { createMemory, rememberObservation, learnFact, hasFact } from './world/knowledge.js';
+import { shouldRunExpensiveUpdate, getRenderBudget } from './world/performance.js';
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b1016);
@@ -19,7 +20,8 @@ camera.position.set(0, 2.0, 8);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true });
 const mobileViewport = window.matchMedia('(max-width: 800px), (pointer: coarse)').matches;
 const inputCapabilities = getInputCapabilities({ width: innerWidth, coarsePointer: window.matchMedia('(pointer: coarse)').matches, maxTouchPoints: navigator.maxTouchPoints });
-renderer.setPixelRatio(Math.min(devicePixelRatio, mobileViewport ? 1.35 : 1.8));
+const renderBudget = getRenderBudget({ mobile: mobileViewport, devicePixelRatio });
+renderer.setPixelRatio(renderBudget.pixelRatio);
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -27,7 +29,7 @@ renderer.physicallyCorrectLights = true;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = mobileViewport ? 0.94 : 1.0;
-renderer.shadowMap.autoUpdate = true;
+renderer.shadowMap.autoUpdate = false;
 document.querySelector('#game').appendChild(renderer.domElement);
 
 const hemi = new THREE.HemisphereLight(0x9fb7d1, 0x11151a, mobileViewport ? 0.72 : 0.82);
@@ -36,7 +38,7 @@ scene.add(hemi);
 const moon = new THREE.DirectionalLight(0xc9dcf4, mobileViewport ? 1.45 : 1.58);
 moon.position.set(-80, 95, 60);
 moon.castShadow = true;
-moon.shadow.mapSize.set(mobileViewport ? 1024 : 1536, mobileViewport ? 1024 : 1536);
+moon.shadow.mapSize.set(renderBudget.shadowMapSize, renderBudget.shadowMapSize);
 moon.shadow.camera.left = -180;
 moon.shadow.camera.right = 180;
 moon.shadow.camera.top = 180;
@@ -1740,7 +1742,11 @@ function nearestInteraction() {
   return selectInteractionTarget(hits, { maxDistance: 5.5 });
 }
 
-function updateInteraction() {
+let interactionUpdateTimer = 0;
+function updateInteraction(dt = 0) {
+  interactionUpdateTimer -= dt;
+  if (interactionUpdateTimer > 0) return;
+  interactionUpdateTimer = 0.08;
   const target = nearestInteraction();
   activeInteraction = target;
   interactionPrompt.classList.toggle('hidden', !target);
@@ -1901,6 +1907,7 @@ let routineNpcObservedSegments = new Set();
 let routineNpcMemory = createMemory();
 let routineNpcAwareness = buildAwareness({ canSeePlayer: false, distance: null });
 let routineNpcAwarenessTimer = 0;
+let routineNpcMemoryElapsed = 0;
 let routineNpcLastMemoryObservation = -Infinity;
 try {
   routineNpcObservations = Number(localStorage.getItem('emptyhell.routine-observations.v1') || 0);
@@ -1914,6 +1921,7 @@ window.__emptyhellRoutineNpcAwareness = routineNpcAwareness;
 
 function updateRoutineNpc(dt = 0) {
   routineNpcAwarenessTimer -= dt;
+  routineNpcMemoryElapsed += dt;
   if (routineNpcAwarenessTimer <= 0 && typeof player !== 'undefined') {
     routineNpcAwarenessTimer = 0.25;
     const npcEye = new THREE.Vector3();
@@ -1936,7 +1944,8 @@ function updateRoutineNpc(dt = 0) {
       distance,
       playerAction: visible && activeInteraction ? 'interact' : null
     });
-    if (visible && worldClock.minutes - routineNpcLastMemoryObservation >= 5) {
+    if (visible && shouldRunExpensiveUpdate(routineNpcMemoryElapsed, 0.5) && worldClock.minutes - routineNpcLastMemoryObservation >= 5) {
+      routineNpcMemoryElapsed = 0;
       routineNpcLastMemoryObservation = worldClock.minutes;
       rememberObservation(routineNpcMemory, {
         type: 'player-seen',
@@ -2074,7 +2083,7 @@ function animate() {
     encounterBeaconMat.emissiveIntensity = .25 + pulse * .35;
   }
 
-  updateInteraction();
+  updateInteraction(dt);
   // Keep touch controls derived from the authoritative modal state every frame.
   // This closes any initialization-order race between async world loading and UI state.
   syncTouchControls();
