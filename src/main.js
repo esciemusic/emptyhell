@@ -10,11 +10,12 @@ import { canPerceive, buildAwareness } from './world/perception.js';
 import { createMemory, rememberObservation, learnFact, hasFact } from './world/knowledge.js';
 import { shouldRunExpensiveUpdate, getRenderBudget } from './world/performance.js';
 
+const aesthetic = getEverybodyAesthetic({ reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b1016);
-scene.fog = new THREE.FogExp2(0x101820, 0.0059);
+scene.background = new THREE.Color(aesthetic.palette.void);
+scene.fog = new THREE.FogExp2(aesthetic.palette.atmosphere, 0.0062);
 
-const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 900);
+const camera = new THREE.PerspectiveCamera(aesthetic.camera.fov, innerWidth / innerHeight, 0.1, 900);
 camera.position.set(0, 2.0, 8);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true });
@@ -1844,15 +1845,15 @@ mapClose.addEventListener('click', () => toggleMap(false));
 const velocity = new THREE.Vector3();
 const direction = new THREE.Vector3();
 const movementController = new PlayerMovementController({
-  walkSpeed: 3.6,
-  runSpeed: 7,
+  walkSpeed: aesthetic.movement.walkSpeed,
+  runSpeed: aesthetic.movement.runSpeed,
   walkResponse: 18,
   runResponse: 16,
   stopResponse: 24
 });
 const cameraController = new PlayerCameraController({
-  distance: 5.05,
-  height: 1.28,
+  distance: aesthetic.camera.distance,
+  height: aesthetic.camera.height,
   minDistance: 0.8,
   collisionMargin: 0.18
 });
@@ -1882,8 +1883,8 @@ const routineNpcAnchors = {
 
 const routineNpc = new THREE.Group();
 routineNpc.name = 'Routine NPC';
-const routineNpcCoat = new THREE.MeshStandardMaterial({ color:0x171b20, roughness:.9 });
-const routineNpcSkin = new THREE.MeshStandardMaterial({ color:0x765b4c, roughness:.9 });
+const routineNpcCoat = new THREE.MeshStandardMaterial({ color:aesthetic.palette.clothing, roughness:.92 });
+const routineNpcSkin = new THREE.MeshStandardMaterial({ color:aesthetic.palette.skin, roughness:.94 });
 const routineNpcBody = new THREE.Mesh(new THREE.CapsuleGeometry(.28,.55,6,10), routineNpcCoat);
 routineNpcBody.position.y = 1.05;
 routineNpcBody.castShadow = !mobileViewport;
@@ -2029,7 +2030,7 @@ function move(dt) {
   const hits = raycaster.intersectObjects(collisionMeshes, false);
   const collisionDistance = hits.length ? hits[0].distance : null;
 
-  const targetFov = reducedMotion ? 62 : THREE.MathUtils.lerp(62, 63.0, speedRatio);
+  const targetFov = reducedMotion ? aesthetic.camera.fov : THREE.MathUtils.lerp(aesthetic.camera.fov, aesthetic.camera.fov + 1.5, speedRatio);
   camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 9, dt);
   camera.updateProjectionMatrix();
 
