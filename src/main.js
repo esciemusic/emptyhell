@@ -1904,14 +1904,37 @@ routineNpc.name = 'Routine NPC';
 const routineNpcCoat = new THREE.MeshStandardMaterial({ color:aesthetic.palette.clothing, roughness:.92 });
 const routineNpcSkin = new THREE.MeshStandardMaterial({ color:aesthetic.palette.skin, roughness:.94 });
 const routineNpcBody = new THREE.Mesh(new THREE.CapsuleGeometry(.28,.55,6,10), routineNpcCoat);
-routineNpcBody.position.y = 1.05;
+routineNpcBody.position.set(0,1.05,0);
 routineNpcBody.castShadow = !mobileViewport;
 routineNpcBody.receiveShadow = true;
 routineNpc.add(routineNpcBody);
-const routineNpcHead = new THREE.Mesh(new THREE.SphereGeometry(.22,14,10), routineNpcSkin);
-routineNpcHead.position.y = 1.7;
-routineNpcHead.castShadow = !mobileViewport;
-routineNpc.add(routineNpcHead);
+
+const routineNpcJacket = new THREE.MeshStandardMaterial({ color:0x272b2e, roughness:.86, metalness:.04 });
+const routineNpcPants = new THREE.MeshStandardMaterial({ color:0x15181b, roughness:.9, metalness:.02 });
+const routineNpcShoe = new THREE.MeshStandardMaterial({ color:0x08090a, roughness:.72, metalness:.12 });
+const routineNpcHair = new THREE.MeshStandardMaterial({ color:0x201a18, roughness:.95, metalness:0 });
+const npcPart = (geometry, material, position) => {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(...position);
+  mesh.castShadow = !mobileViewport;
+  mesh.receiveShadow = true;
+  routineNpc.add(mesh);
+  return mesh;
+};
+const routineNpcHead = npcPart(new THREE.SphereGeometry(.22,16,12), routineNpcSkin, [0,1.72,0]);
+const routineNpcNeck = npcPart(new THREE.CylinderGeometry(.095,.11,.13,8), routineNpcSkin, [0,1.53,0]);
+const routineNpcHairCap = npcPart(new THREE.SphereGeometry(.225,16,8,0,Math.PI*2,0,Math.PI*.48), routineNpcHair, [0,1.79,0]);
+routineNpcHairCap.scale.set(1.02,.72,1.02);
+const routineNpcJacketFront = npcPart(new THREE.BoxGeometry(.40,.22,.10), routineNpcJacket, [0,1.24,-.26]);
+routineNpcJacketFront.rotation.x = -.08;
+for (const side of [-1,1]) {
+  npcPart(new THREE.SphereGeometry(.12,10,8), routineNpcJacket, [side*.34,1.32,0]);
+  const arm = npcPart(new THREE.CapsuleGeometry(.09,.42,5,9), routineNpcJacket, [side*.40,1.08,0]);
+  arm.rotation.z = side*.08;
+  npcPart(new THREE.CapsuleGeometry(.105,.48,5,9), routineNpcPants, [side*.13,.54,0]);
+  npcPart(new THREE.BoxGeometry(.22,.12,.42), routineNpcShoe, [side*.13,.20,-.09]);
+}
+
 routineNpcBody.userData.interaction = {
   title: 'PERSON / OBSERVE',
   text: 'Someone is here. Nothing about them asks for your attention.'
@@ -2075,6 +2098,9 @@ function updateWorldLighting() {
   skyMaterial.uniforms.topColor.value.setHex(light.skyTopColor);
   skyMaterial.uniforms.horizonColor.value.setHex(light.skyHorizonColor);
   skyMaterial.uniforms.bottomColor.value.setHex(0x08090b);
+  const hour = worldClock.minutes / 60;
+  const nightFactor = hour < 6 ? 1 : hour < 8 ? 1 - (hour - 6) / 2 : hour < 17 ? 0 : hour < 20 ? (hour - 17) / 3 : 1;
+  windowWarmMat.emissiveIntensity = .08 + nightFactor * .72;
   scene.background.setHex(light.fogColor);
 }
 
