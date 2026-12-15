@@ -4,7 +4,9 @@ const MORNING = Object.freeze({
   sunIntensity: 1.15,
   hemiIntensity: 0.68,
   warmIntensity: 5.5,
-  fogDensity: 0.0068
+  fogDensity: 0.0068,
+  skyTopColor: 0x202a35,
+  skyHorizonColor: 0x77808a
 });
 
 const DAY = Object.freeze({
@@ -13,7 +15,9 @@ const DAY = Object.freeze({
   sunIntensity: 1.62,
   hemiIntensity: 0.86,
   warmIntensity: 6.5,
-  fogDensity: 0.0052
+  fogDensity: 0.0052,
+  skyTopColor: 0x5d7182,
+  skyHorizonColor: 0xb2b8b9
 });
 
 const EVENING = Object.freeze({
@@ -22,7 +26,9 @@ const EVENING = Object.freeze({
   sunIntensity: 0.92,
   hemiIntensity: 0.62,
   warmIntensity: 11.5,
-  fogDensity: 0.0072
+  fogDensity: 0.0072,
+  skyTopColor: 0x302d35,
+  skyHorizonColor: 0xa07868
 });
 
 const NIGHT = Object.freeze({
@@ -31,7 +37,9 @@ const NIGHT = Object.freeze({
   sunIntensity: 0.42,
   hemiIntensity: 0.48,
   warmIntensity: 8.5,
-  fogDensity: 0.0082
+  fogDensity: 0.0082,
+  skyTopColor: 0x090f18,
+  skyHorizonColor: 0x252e3a
 });
 
 function normalize(minutes) {
@@ -47,7 +55,9 @@ function blend(a, b, t) {
     sunIntensity: a.sunIntensity + (b.sunIntensity - a.sunIntensity) * t,
     hemiIntensity: a.hemiIntensity + (b.hemiIntensity - a.hemiIntensity) * t,
     warmIntensity: a.warmIntensity + (b.warmIntensity - a.warmIntensity) * t,
-    fogDensity: a.fogDensity + (b.fogDensity - a.fogDensity) * t
+    fogDensity: a.fogDensity + (b.fogDensity - a.fogDensity) * t,
+    skyTopColor: t < 0.5 ? a.skyTopColor : b.skyTopColor,
+    skyHorizonColor: t < 0.5 ? a.skyHorizonColor : b.skyHorizonColor
   };
 }
 
