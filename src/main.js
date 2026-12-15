@@ -366,7 +366,7 @@ const PARK_POLYGON = [[14.119,-15.454],[-11.819,-26.105],[-13.536,-26.778],[-25.
   Snow is a 3D world effect, not a map/UI layer. The seed is fixed so browser
   QA renders remain reproducible while the fall/wind motion stays continuous.
 */
-const snowCount = 1400;
+const snowCount = mobileViewport ? 700 : 1400;
 const snowPositions = new Float32Array(snowCount * 3);
 const snowVelocity = new Float32Array(snowCount);
 const snowDrift = new Float32Array(snowCount);
@@ -2072,8 +2072,8 @@ function updateWorldLighting() {
   warm.intensity = mobileViewport ? light.warmIntensity * 0.82 : light.warmIntensity;
   scene.fog.color.setHex(light.fogColor);
   scene.fog.density = light.fogDensity;
-  skyMaterial.uniforms.topColor.value.setHex(light.fogColor);
-  skyMaterial.uniforms.horizonColor.value.setHex(light.fogColor);
+  skyMaterial.uniforms.topColor.value.setHex(light.skyTopColor);
+  skyMaterial.uniforms.horizonColor.value.setHex(light.skyHorizonColor);
   skyMaterial.uniforms.bottomColor.value.setHex(0x08090b);
   scene.background.setHex(light.fogColor);
 }
