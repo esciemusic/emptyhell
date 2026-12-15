@@ -33,10 +33,10 @@ renderer.toneMappingExposure = mobileViewport ? 0.94 : 1.0;
 renderer.shadowMap.autoUpdate = false;
 document.querySelector('#game').appendChild(renderer.domElement);
 
-const hemi = new THREE.HemisphereLight(0x9fb7d1, 0x11151a, mobileViewport ? 0.72 : 0.82);
+const hemi = new THREE.HemisphereLight(0x9fb7d1, 0x11151a, mobileViewport ? 0.68 : 0.78);
 scene.add(hemi);
 
-const moon = new THREE.DirectionalLight(0xc9dcf4, mobileViewport ? 1.45 : 1.58);
+const moon = new THREE.DirectionalLight(0xc9dcf4, mobileViewport ? 1.15 : 1.32);
 moon.position.set(-80, 95, 60);
 moon.castShadow = true;
 moon.shadow.mapSize.set(renderBudget.shadowMapSize, renderBudget.shadowMapSize);
@@ -46,9 +46,27 @@ moon.shadow.camera.top = 180;
 moon.shadow.camera.bottom = -180;
 scene.add(moon);
 
-const warm = new THREE.PointLight(0xffc78a, 11, 18, 2);
+const warm = new THREE.PointLight(0xffc78a, 7, 18, 2);
 warm.position.set(12, 4, -8);
 scene.add(warm);
+
+// Cinematic sky dome: a low-contrast gradient keeps the winter city from reading as a flat black void.
+const skyMaterial = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite: false,
+  uniforms: {
+    topColor: { value: new THREE.Color(0x171b20) },
+    horizonColor: { value: new THREE.Color(0x59636c) },
+    bottomColor: { value: new THREE.Color(0x08090b) },
+    horizonPower: { value: 1.35 }
+  },
+  vertexShader: `varying float vHeight; void main(){ vHeight = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `uniform vec3 topColor; uniform vec3 horizonColor; uniform vec3 bottomColor; uniform float horizonPower; varying float vHeight; void main(){ float h = clamp(vHeight * 0.5 + 0.5, 0.0, 1.0); float horizon = pow(1.0 - abs(vHeight), horizonPower); vec3 sky = mix(bottomColor, topColor, smoothstep(0.08, 0.82, h)); sky = mix(sky, horizonColor, horizon * 0.72); gl_FragColor = vec4(sky,1.0); }`
+});
+const skyDome = new THREE.Mesh(new THREE.SphereGeometry(440, 32, 16), skyMaterial);
+skyDome.frustumCulled = false;
+skyDome.renderOrder = -10;
+scene.add(skyDome);
 
 const groundMat = new THREE.MeshStandardMaterial({ color:0x4a4a48, roughness:.92, metalness:.02 });
 const asphaltMat = new THREE.MeshStandardMaterial({ color:0x25282b, roughness:.82, metalness:.035 });
@@ -2046,6 +2064,20 @@ function move(dt) {
   });
 }
 
+function updateWorldLighting() {
+  const light = getWorldLighting(worldClock.minutes);
+  moon.color.setHex(light.sunColor);
+  moon.intensity = mobileViewport ? light.sunIntensity * 0.88 : light.sunIntensity;
+  hemi.intensity = mobileViewport ? light.hemiIntensity * 0.94 : light.hemiIntensity;
+  warm.intensity = mobileViewport ? light.warmIntensity * 0.82 : light.warmIntensity;
+  scene.fog.color.setHex(light.fogColor);
+  scene.fog.density = light.fogDensity;
+  skyMaterial.uniforms.topColor.value.setHex(light.fogColor);
+  skyMaterial.uniforms.horizonColor.value.setHex(light.fogColor);
+  skyMaterial.uniforms.bottomColor.value.setHex(0x08090b);
+  scene.background.setHex(light.fogColor);
+}
+
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), .05);
@@ -2056,6 +2088,7 @@ function animate() {
     try { localStorage.setItem(worldClockStorageKey, String(worldClock.minutes)); } catch {}
   }
   if (worldClockDisplay) worldClockDisplay.textContent = worldClock.display;
+  updateWorldLighting();
   updateRoutineNpc(dt);
   move(dt);
   updateSnow(dt);
