@@ -10,6 +10,7 @@ import { canPerceive, buildAwareness } from './world/perception.js';
 import { createMemory, rememberObservation, learnFact, hasFact } from './world/knowledge.js';
 import { shouldRunExpensiveUpdate, getRenderBudget } from './world/performance.js';
 
+const surfaceTreatment = getSurfaceTreatment();
 const aesthetic = getEverybodyAesthetic({ reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(aesthetic.palette.void);
@@ -69,17 +70,17 @@ skyDome.renderOrder = -10;
 scene.add(skyDome);
 
 const groundMat = new THREE.MeshStandardMaterial({ color:0x4a4a48, roughness:.92, metalness:.02 });
-const asphaltMat = new THREE.MeshStandardMaterial({ color:0x25282b, roughness:.82, metalness:.035 });
-const sidewalkMat = new THREE.MeshStandardMaterial({ color:0x777876, roughness:.9, metalness:.01 });
-const snowMat = new THREE.MeshStandardMaterial({ color:0xc7c9c6, roughness:1 });
-const brickMat = new THREE.MeshStandardMaterial({ color:0x654f4b, roughness:.88 });
-const brickMatCool = new THREE.MeshStandardMaterial({ color:0x5b5050, roughness:.9 });
-const brickMatWarm = new THREE.MeshStandardMaterial({ color:0x6b5148, roughness:.87 });
-const brickMatPale = new THREE.MeshStandardMaterial({ color:0x62585a, roughness:.91 });
+const asphaltMat = new THREE.MeshStandardMaterial({ color:0x25282b, roughness:surfaceTreatment.asphalt.roughness, metalness:surfaceTreatment.asphalt.metalness });
+const sidewalkMat = new THREE.MeshStandardMaterial({ color:0x777876, roughness:surfaceTreatment.concrete.roughness, metalness:surfaceTreatment.concrete.metalness });
+const snowMat = new THREE.MeshStandardMaterial({ color:0xc7c9c6, roughness:surfaceTreatment.snow.roughness, metalness:surfaceTreatment.snow.metalness });
+const brickMat = new THREE.MeshStandardMaterial({ color:0x654f4b, roughness:surfaceTreatment.brick.roughness, metalness:surfaceTreatment.brick.metalness });
+const brickMatCool = new THREE.MeshStandardMaterial({ color:0x5b5050, roughness:surfaceTreatment.brick.roughness, metalness:surfaceTreatment.brick.metalness });
+const brickMatWarm = new THREE.MeshStandardMaterial({ color:0x6b5148, roughness:surfaceTreatment.brick.roughness, metalness:surfaceTreatment.brick.metalness });
+const brickMatPale = new THREE.MeshStandardMaterial({ color:0x62585a, roughness:surfaceTreatment.brick.roughness, metalness:surfaceTreatment.brick.metalness });
 const brickDarkMat = new THREE.MeshStandardMaterial({ color:0x4c4140, roughness:.94 });
-const concreteMat = new THREE.MeshStandardMaterial({ color:0x626467, roughness:.94 });
+const concreteMat = new THREE.MeshStandardMaterial({ color:0x626467, roughness:surfaceTreatment.concrete.roughness, metalness:surfaceTreatment.concrete.metalness });
 const darkMat = new THREE.MeshStandardMaterial({ color:0x1c2024, roughness:.82 });
-const glassMat = new THREE.MeshStandardMaterial({ color:0x29353e, roughness:.35, metalness:.18 });
+const glassMat = new THREE.MeshStandardMaterial({ color:0x29353e, roughness:surfaceTreatment.glass.roughness, metalness:surfaceTreatment.glass.metalness });
 const windowDarkMat = new THREE.MeshStandardMaterial({ color:0x172027, roughness:.32, metalness:.08, emissive:0x071016, emissiveIntensity:.18 });
 const windowWarmMat = new THREE.MeshStandardMaterial({ color:0x8a765d, roughness:.28, metalness:.04, emissive:0xffb56a, emissiveIntensity:.55 });
 
