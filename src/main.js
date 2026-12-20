@@ -9,6 +9,8 @@ import { getRoutineSegment } from './world/routine.js';
 import { canPerceive, buildAwareness } from './world/perception.js';
 import { createMemory, rememberObservation, learnFact, hasFact } from './world/knowledge.js';
 import { shouldRunExpensiveUpdate, getRenderBudget } from './world/performance.js';
+import { getEverybodyAesthetic } from './world/aesthetic.js';
+import { getSurfaceTreatment } from './world/surfaces.js';
 
 const surfaceTreatment = getSurfaceTreatment();
 const aesthetic = getEverybodyAesthetic({ reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
