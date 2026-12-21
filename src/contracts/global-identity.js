@@ -1,4 +1,4 @@
-const SEMVER = /^\\d+\\.\\d+\\.\\d+$/;
+const SEMVER = /^\d+\.\d+\.\d+$/;
 const IDENTITY_CONTRACT_VERSION = '1.0.0';
 const OWNER = 'EMPTYHELL';
 
