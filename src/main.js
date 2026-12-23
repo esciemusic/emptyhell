@@ -1597,7 +1597,9 @@ function lockGame() {
     locked = true;
     return;
   }
-  renderer.domElement.requestPointerLock();
+  // Browsers reject the pointer-lock promise when relocking too soon after an
+  // Escape exit; that denial is expected, not a page error.
+  renderer.domElement.requestPointerLock()?.catch?.(() => {});
 }
 
 renderer.domElement.addEventListener('click', lockGame);
