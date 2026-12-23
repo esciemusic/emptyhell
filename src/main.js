@@ -11,6 +11,7 @@ import { createMemory, rememberObservation, learnFact, hasFact } from './world/k
 import { shouldRunExpensiveUpdate, getRenderBudget } from './world/performance.js';
 import { getEverybodyAesthetic } from './world/aesthetic.js';
 import { getSurfaceTreatment } from './world/surfaces.js';
+import { getWorldLighting } from './world/lighting.js';
 
 const surfaceTreatment = getSurfaceTreatment();
 const aesthetic = getEverybodyAesthetic({ reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches });

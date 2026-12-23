@@ -31,3 +31,19 @@ Do not scale the world until a small vertical slice looks and feels correct.
 ## Build verification
 
 GitHub Actions builds the project on pushes and pull requests to `main`.
+
+## Live
+
+https://esciemusic.github.io/emptyhell/ (GitHub Pages, deployed by `.github/workflows/pages.yml` on pushes to `main`).
+
+## Local development
+
+```sh
+npm install
+npm run dev          # Vite dev server
+npm run test:unit    # Node unit tests (tests/unit/)
+npm run build        # production build to dist/
+npm run test:browser # Playwright smoke tests (starts its own dev server on 4173)
+```
+
+Three.js is loaded from the jsDelivr CDN in `src/main.js`, so the game needs network access at runtime; it is not bundled by Vite.
