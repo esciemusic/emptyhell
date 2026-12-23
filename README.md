@@ -46,4 +46,4 @@ npm run build        # production build to dist/
 npm run test:browser # Playwright smoke tests (starts its own dev server on 4173)
 ```
 
-Three.js is loaded from the jsDelivr CDN in `src/main.js`, so the game needs network access at runtime; it is not bundled by Vite.
+Three.js is a pinned dependency (`three` in `package.json`) bundled by Vite; the game needs no CDN at runtime.

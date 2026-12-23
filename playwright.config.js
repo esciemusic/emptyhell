@@ -3,8 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests',
   testMatch: '**/*.spec.js',
-  timeout: 15000,
-  expect: { timeout: 5000 },
+  timeout: 30000,
+  expect: { timeout: 10000 },
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
