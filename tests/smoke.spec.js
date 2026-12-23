@@ -23,7 +23,10 @@ test('EMPTYHELL boots and exposes the playable shell', async ({ page }) => {
   await page.screenshot({ path: 'test-results/emptyhell-pause.png', fullPage: true });
 });
 
-test('EMPTYHELL accepts movement input without crashing the render shell', async ({ page }) => {
+test('EMPTYHELL accepts movement input without crashing the render shell', async ({ page }, testInfo) => {
+  // On the mobile project the touch-look overlay covers the canvas centre, so a
+  // canvas click can never land; touch movement is covered by the mobile-controls test.
+  test.skip(testInfo.project.name === 'mobile', 'keyboard movement is a desktop-input path');
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
