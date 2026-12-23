@@ -1,4 +1,4 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+import * as THREE from 'three';
 import { PlayerMovementController } from './player/movement.js';
 import { PlayerCameraController } from './player/camera.js';
 import { selectInteractionTarget } from './player/interaction.js';
@@ -11,6 +11,7 @@ import { createMemory, rememberObservation, learnFact, hasFact } from './world/k
 import { shouldRunExpensiveUpdate, getRenderBudget } from './world/performance.js';
 import { getEverybodyAesthetic } from './world/aesthetic.js';
 import { getSurfaceTreatment } from './world/surfaces.js';
+import { getWorldLighting } from './world/lighting.js';
 
 const surfaceTreatment = getSurfaceTreatment();
 const aesthetic = getEverybodyAesthetic({ reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
@@ -1596,7 +1597,9 @@ function lockGame() {
     locked = true;
     return;
   }
-  renderer.domElement.requestPointerLock();
+  // Browsers reject the pointer-lock promise when relocking too soon after an
+  // Escape exit; that denial is expected, not a page error.
+  renderer.domElement.requestPointerLock()?.catch?.(() => {});
 }
 
 renderer.domElement.addEventListener('click', lockGame);

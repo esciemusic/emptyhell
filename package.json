@@ -6,9 +6,12 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite",
-    "test:unit": "node --test tests/unit/**/*.test.js",
+    "test:unit": "node --test \"tests/unit/**/*.test.js\"",
     "test:browser": "playwright test",
     "test": "npm run test:unit && npm run build && npm run test:browser"
+  },
+  "dependencies": {
+    "three": "0.180.0"
   },
   "devDependencies": {
     "vite": "^7.1.7",

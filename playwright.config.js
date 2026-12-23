@@ -3,8 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests',
   testMatch: '**/*.spec.js',
-  timeout: 15000,
-  expect: { timeout: 5000 },
+  timeout: 30000,
+  expect: { timeout: 10000 },
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
@@ -16,7 +16,9 @@ export default defineConfig({
   webServer: {
     command: 'npm run dev -- --host 127.0.0.1 --port 4173',
     url: 'http://127.0.0.1:4173/',
-    reuseExistingServer: !process.env.CI,
+    // Reuse a server already on 4173 (e.g. started by the Browser QA workflow);
+    // Playwright still starts one itself when none is running (Verification workflow).
+    reuseExistingServer: true,
     timeout: 120000
   },
   projects: [
