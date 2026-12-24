@@ -6,6 +6,14 @@ export function normalizeWorldMinutes(minutes) {
   return ((value % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
 }
 
+export function parseSavedWorldMinutes(raw, fallback = 8 * 60) {
+  // localStorage.getItem returns null on first visit and Number(null) is 0,
+  // which used to start a brand-new player at midnight instead of 08:00.
+  if (raw === null || raw === undefined || String(raw).trim() === '') return fallback;
+  const value = Number(raw);
+  return Number.isFinite(value) ? normalizeWorldMinutes(value) : fallback;
+}
+
 export function formatWorldTime(minutes) {
   const normalized = Math.floor(normalizeWorldMinutes(minutes));
   const hours = Math.floor(normalized / 60);

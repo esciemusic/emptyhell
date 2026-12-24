@@ -4,11 +4,11 @@ import { PlayerCameraController } from './player/camera.js';
 import { selectInteractionTarget } from './player/interaction.js';
 import { TraceEmitter } from './player/trace.js';
 import { getInputCapabilities, shouldEnableTouchLook } from './player/input.js';
-import { WorldClock } from './world/clock.js';
+import { WorldClock, parseSavedWorldMinutes } from './world/clock.js';
 import { getRoutineSegment } from './world/routine.js';
 import { canPerceive, buildAwareness } from './world/perception.js';
 import { createMemory, rememberObservation, learnFact, hasFact } from './world/knowledge.js';
-import { shouldRunExpensiveUpdate, getRenderBudget } from './world/performance.js';
+import { shouldRunExpensiveUpdate, getRenderBudget, getShadowRefreshIntervalFrames } from './world/performance.js';
 import { getEverybodyAesthetic } from './world/aesthetic.js';
 import { getSurfaceTreatment } from './world/surfaces.js';
 import { getWorldLighting } from './world/lighting.js';
@@ -30,11 +30,16 @@ renderer.setPixelRatio(renderBudget.pixelRatio);
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.physicallyCorrectLights = true;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = mobileViewport ? 0.94 : 1.0;
-renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.autoUpdate = false; // refreshed on a timer in animate(); see shadowRefreshTimer
+const glContext = renderer.getContext();
+const debugRendererInfo = glContext.getExtension('WEBGL_debug_renderer_info');
+const rendererName = debugRendererInfo ? glContext.getParameter(debugRendererInfo.UNMASKED_RENDERER_WEBGL) : '';
+// A full shadow pass is cheap on a GPU but takes seconds under software
+// rendering (headless CI), so refresh far less often there.
+const shadowRefreshInterval = getShadowRefreshIntervalFrames(rendererName);
 document.querySelector('#game').appendChild(renderer.domElement);
 
 const hemi = new THREE.HemisphereLight(0x9fb7d1, 0x11151a, mobileViewport ? 0.68 : 0.78);
@@ -1885,8 +1890,7 @@ const clock = new THREE.Clock();
 const worldClockStorageKey = 'emptyhell.world-clock.v1';
 const savedWorldMinutes = (() => {
   try {
-    const value = Number(localStorage.getItem(worldClockStorageKey));
-    return Number.isFinite(value) ? value : 8 * 60;
+    return parseSavedWorldMinutes(localStorage.getItem(worldClockStorageKey));
   } catch { return 8 * 60; }
 })();
 const worldClock = new WorldClock({ minutes: savedWorldMinutes, minutesPerRealSecond: 1 });
@@ -2110,8 +2114,18 @@ function updateWorldLighting() {
   scene.background.setHex(light.fogColor);
 }
 
+let shadowRefreshTimer = 0;
 function animate() {
   requestAnimationFrame(animate);
+  // shadowMap.autoUpdate is off for performance, but without needsUpdate the
+  // shadow map is never rendered at all. Refresh every shadowRefreshInterval
+  // frames (~4x/sec on hardware) so the player, NPC and moved doors keep live
+  // shadows without a full shadow pass every frame.
+  shadowRefreshTimer += 1;
+  if (shadowRefreshTimer >= shadowRefreshInterval) {
+    shadowRefreshTimer = 0;
+    renderer.shadowMap.needsUpdate = true;
+  }
   const dt = Math.min(clock.getDelta(), .05);
   if (!pauseOpen && !mapOpen) worldClock.update(dt);
   worldClockSaveTimer += dt;
