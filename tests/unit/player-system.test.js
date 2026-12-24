@@ -87,3 +87,23 @@ test('camera reset forces a fresh initial placement', () => {
   controller.reset();
   assert.equal(controller.initialized, false);
 });
+
+test('interaction skips invisible locked targets', () => {
+  const hidden = { visible: false, userData: { interaction: { title: 'Locked' } } };
+  const visible = { visible: true, userData: { interaction: { title: 'Door' } } };
+  assert.equal(selectInteractionTarget([
+    { object: hidden, distance: 1 },
+    { object: visible, distance: 2 }
+  ]), visible);
+  assert.equal(selectInteractionTarget([{ object: hidden, distance: 1 }]), null);
+});
+
+test('interaction skips targets hidden by an invisible parent', () => {
+  const child = { visible: true, parent: { visible: false }, userData: { interaction: { title: 'Nested' } } };
+  assert.equal(selectInteractionTarget([{ object: child, distance: 1 }]), null);
+});
+
+test('interaction rejects non-finite distances', () => {
+  const target = { visible: true, userData: { interaction: { title: 'Door' } } };
+  assert.equal(selectInteractionTarget([{ object: target, distance: NaN }]), null);
+});
