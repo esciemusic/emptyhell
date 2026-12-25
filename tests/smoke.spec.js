@@ -12,15 +12,27 @@ test('EMPTYHELL boots and exposes the playable shell', async ({ page }, testInfo
 
   // Desktop: enter pointer lock first. Opening the map exits pointer lock on
   // purpose and must not stack the pause screen underneath the map.
-  if (testInfo.project.name !== 'mobile') await page.locator('canvas').click();
+  // Wait for the lock to actually engage before pressing M: requestPointerLock
+  // is async, and opening the map before it lands races the lock lifecycle.
+  if (testInfo.project.name !== 'mobile') {
+    await page.locator('canvas').click();
+    await page.waitForFunction(() => document.pointerLockElement !== null);
+  }
   await page.keyboard.press('m');
   await expect(page.locator('#map-overlay')).not.toHaveClass(/hidden/);
   await expect(page.locator('#map-overlay')).toContainText('PARC-EXTENSION');
+  // The deliberate release must complete (and not auto-pause) under the map.
+  if (testInfo.project.name !== 'mobile') {
+    await page.waitForFunction(() => document.pointerLockElement === null);
+  }
   await page.waitForTimeout(250);
   await expect(page.locator('#pause')).toHaveClass(/hidden/);
   await page.screenshot({ path: 'test-results/emptyhell-map.png', fullPage: true });
 
-  await page.keyboard.press('Escape');
+  // Close with M, not Escape: while pointer-locked the browser consumes
+  // Escape to exit the lock, so the page may never see that keydown and the
+  // map would stay open. Closing must return to the game, not land on pause.
+  await page.keyboard.press('m');
   await expect(page.locator('#map-overlay')).toHaveClass(/hidden/);
   await page.waitForTimeout(250);
   await expect(page.locator('#pause')).toHaveClass(/hidden/);
