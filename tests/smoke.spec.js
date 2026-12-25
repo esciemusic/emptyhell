@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('EMPTYHELL boots and exposes the playable shell', async ({ page }) => {
+test('EMPTYHELL boots and exposes the playable shell', async ({ page }, testInfo) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
@@ -10,13 +10,20 @@ test('EMPTYHELL boots and exposes the playable shell', async ({ page }) => {
   expect(errors).toEqual([]);
   await page.screenshot({ path: 'test-results/emptyhell-spawn.png', fullPage: true });
 
+  // Desktop: enter pointer lock first. Opening the map exits pointer lock on
+  // purpose and must not stack the pause screen underneath the map.
+  if (testInfo.project.name !== 'mobile') await page.locator('canvas').click();
   await page.keyboard.press('m');
   await expect(page.locator('#map-overlay')).not.toHaveClass(/hidden/);
   await expect(page.locator('#map-overlay')).toContainText('PARC-EXTENSION');
+  await page.waitForTimeout(250);
+  await expect(page.locator('#pause')).toHaveClass(/hidden/);
   await page.screenshot({ path: 'test-results/emptyhell-map.png', fullPage: true });
 
   await page.keyboard.press('Escape');
   await expect(page.locator('#map-overlay')).toHaveClass(/hidden/);
+  await page.waitForTimeout(250);
+  await expect(page.locator('#pause')).toHaveClass(/hidden/);
 
   await page.keyboard.press('Escape');
   await expect(page.locator('#pause')).not.toHaveClass(/hidden/);
