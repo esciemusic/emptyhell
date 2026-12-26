@@ -3,7 +3,7 @@ import { PlayerMovementController } from './player/movement.js';
 import { PlayerCameraController } from './player/camera.js';
 import { selectInteractionTarget } from './player/interaction.js';
 import { TraceEmitter } from './player/trace.js';
-import { getInputCapabilities, shouldEnableTouchLook } from './player/input.js';
+import { getInputCapabilities, shouldEnableTouchLook, shouldAutoPauseOnPointerLockLoss } from './player/input.js';
 import { WorldClock, parseSavedWorldMinutes } from './world/clock.js';
 import { getRoutineSegment } from './world/routine.js';
 import { canPerceive, buildAwareness } from './world/perception.js';
@@ -1612,7 +1612,18 @@ document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === renderer.domElement;
   // Touch play has no browser pointer-lock lifecycle. A touch gesture or
   // emulated touch environment must never enter the desktop pause path.
-  if (!controlsEnabled && !locked && !pauseOpen) togglePause(true);
+  // The map and interaction modals also exit pointer lock deliberately;
+  // that release must not stack pause underneath the modal. Modal state is
+  // read from the DOM because those elements are wired up below this handler.
+  const mapOverlayOpen = !document.querySelector('#map-overlay')?.classList.contains('hidden');
+  const interactionPanelOpen = !document.querySelector('#interaction-panel')?.classList.contains('hidden');
+  if (shouldAutoPauseOnPointerLockLoss({
+    controlsEnabled,
+    locked,
+    pauseOpen,
+    mapOpen: mapOverlayOpen,
+    interactionOpen: interactionPanelOpen
+  })) togglePause(true);
 });
 document.addEventListener('mousemove', e => {
   if (!locked || pauseOpen || controlsEnabled) return;

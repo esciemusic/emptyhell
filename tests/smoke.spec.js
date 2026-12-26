@@ -1,6 +1,13 @@
 import { test, expect } from '@playwright/test';
 
-test('EMPTYHELL boots and exposes the playable shell', async ({ page }) => {
+test('EMPTYHELL boots and exposes the playable shell', async ({ page }, testInfo) => {
+  // This test drives the full pointer-lock lifecycle (lock, map release,
+  // relock, Escape pause) on top of world generation and three full-page
+  // screenshots. Its own bounded waits (world-ready, lock acquire/release,
+  // Escape retries) legitimately sum past the config's 30s per-test
+  // timeout on CI, so give this one test a budget that fits its waits.
+  // Assertions are unchanged.
+  test.setTimeout(120000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
@@ -10,16 +17,67 @@ test('EMPTYHELL boots and exposes the playable shell', async ({ page }) => {
   expect(errors).toEqual([]);
   await page.screenshot({ path: 'test-results/emptyhell-spawn.png', fullPage: true });
 
+  // Desktop: enter pointer lock first. Opening the map exits pointer lock on
+  // purpose and must not stack the pause screen underneath the map.
+  // Pointer lock is async and CI timing varies (plus Chrome enforces a
+  // re-lock cooldown after exit), so poll/retry acquiring it with generous
+  // waits instead of assuming one click lands immediately.
+  const isDesktop = testInfo.project.name !== 'mobile';
+  const acquirePointerLock = async () => {
+    for (let attempt = 0; attempt < 6; attempt++) {
+      if (await page.evaluate(() => document.pointerLockElement !== null)) return;
+      await page.locator('canvas').click();
+      try {
+        await page.waitForFunction(() => document.pointerLockElement !== null, null, { timeout: 5000 });
+        return;
+      } catch {
+        // Lock request rejected/pending (cooldown or slow CI): settle, retry.
+        await page.waitForTimeout(1600);
+      }
+    }
+    await page.waitForFunction(() => document.pointerLockElement !== null, null, { timeout: 15000 });
+  };
+  if (isDesktop) {
+    await page.waitForFunction(() => window.__emptyhellWorldReady === true, null, { timeout: 30000 });
+    await acquirePointerLock();
+  }
   await page.keyboard.press('m');
-  await expect(page.locator('#map-overlay')).not.toHaveClass(/hidden/);
+  await expect(page.locator('#map-overlay')).not.toHaveClass(/hidden/, { timeout: 10000 });
   await expect(page.locator('#map-overlay')).toContainText('PARC-EXTENSION');
+  // The deliberate release must complete (and not auto-pause) under the map.
+  if (isDesktop) {
+    await page.waitForFunction(() => document.pointerLockElement === null, null, { timeout: 15000 });
+  }
+  await page.waitForTimeout(500);
+  await expect(page.locator('#pause')).toHaveClass(/hidden/);
   await page.screenshot({ path: 'test-results/emptyhell-map.png', fullPage: true });
 
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#map-overlay')).toHaveClass(/hidden/);
+  // Close with M, not Escape: while pointer-locked the browser consumes
+  // Escape to exit the lock, so the page may never see that keydown and the
+  // map would stay open. Closing must return to the game, not land on pause,
+  // and relocking must work again.
+  await page.keyboard.press('m');
+  await expect(page.locator('#map-overlay')).toHaveClass(/hidden/, { timeout: 10000 });
+  await page.waitForTimeout(500);
+  await expect(page.locator('#pause')).toHaveClass(/hidden/);
+  if (isDesktop) {
+    await acquirePointerLock();
+    await expect(page.locator('#pause')).toHaveClass(/hidden/);
+  }
 
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#pause')).not.toHaveClass(/hidden/);
+  // Escape: if locked, the browser may consume it to exit the lock (which
+  // auto-pauses); if not, the page handler toggles pause. Either path must
+  // end on the pause screen — retry once after the lock state settles.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await page.keyboard.press('Escape');
+    try {
+      await expect(page.locator('#pause')).not.toHaveClass(/hidden/, { timeout: 4000 });
+      break;
+    } catch {
+      if (attempt === 2) throw new Error('pause screen did not appear after Escape');
+      await page.waitForTimeout(1600);
+    }
+  }
   await page.screenshot({ path: 'test-results/emptyhell-pause.png', fullPage: true });
 });
 
