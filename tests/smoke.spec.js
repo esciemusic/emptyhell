@@ -1,6 +1,13 @@
 import { test, expect } from '@playwright/test';
 
 test('EMPTYHELL boots and exposes the playable shell', async ({ page }, testInfo) => {
+  // This test drives the full pointer-lock lifecycle (lock, map release,
+  // relock, Escape pause) on top of world generation and three full-page
+  // screenshots. Its own bounded waits (world-ready, lock acquire/release,
+  // Escape retries) legitimately sum past the config's 30s per-test
+  // timeout on CI, so give this one test a budget that fits its waits.
+  // Assertions are unchanged.
+  test.setTimeout(120000);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
