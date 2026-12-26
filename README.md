@@ -39,7 +39,7 @@ https://esciemusic.github.io/emptyhell/ (GitHub Pages, deployed by `.github/work
 ## Local development
 
 ```sh
-npm install
+npm ci
 npm run dev          # Vite dev server
 npm run test:unit    # Node unit tests (tests/unit/)
 npm run build        # production build to dist/
