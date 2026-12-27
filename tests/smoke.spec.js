@@ -353,3 +353,30 @@ test('EMPTYHELL keyboard focus remains visible for core controls', async ({ page
   await page.locator('#resume').focus();
   await expect(page.locator('#resume')).toBeFocused();
 });
+
+test('EMPTYHELL procedural sound controls mute, persist, and stay asset-free', async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = [];
+  const audioRequests = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('request', request => {
+    if (/\.(mp3|wav|ogg|m4a|flac)(\?|$)/i.test(request.url())) audioRequests.push(request.url());
+  });
+  await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => window.__emptyhellWorldReady === true);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pause')).not.toHaveClass(/hidden/);
+  await expect(page.locator('#audio-mute')).toHaveText('SOUND ON');
+  await page.locator('#audio-mute').click();
+  await expect(page.locator('#audio-mute')).toHaveText('SOUND OFF');
+  await expect(page.locator('#audio-mute')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#audio-volume').evaluate(el => { el.value = '40'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  await expect(page.locator('#audio-mute')).toHaveText('SOUND ON');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('emptyhell.audio.v1')));
+  expect(saved.volume).toBeCloseTo(0.4, 5);
+  expect(saved.muted).toBe(false);
+  const started = await page.evaluate(() => window.__emptyhellAudio.started);
+  expect(started).toBe(true);
+  expect(audioRequests).toEqual([]);
+  expect(errors).toEqual([]);
+});

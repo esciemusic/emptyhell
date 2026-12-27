@@ -38,7 +38,7 @@
     <div class="hud-brand">EMPTYHELL</div>
     <div class="hud-state">PARC-EXTENSION / MONTRÉAL · <span id="world-clock">08:00</span></div>
     <div class="hud-crosshair">+</div>
-    <div class="hud-hint">WASD MOVE · MOUSE LOOK · E OBSERVE · M MAP · ESC PAUSE</div>
+    <div class="hud-hint">WASD MOVE · MOUSE LOOK · E OBSERVE · M MAP · N SOUND · ESC PAUSE</div>
     <div id="interaction-prompt" class="interaction-prompt hidden" role="status">E  EXAMINE</div>
   </div>
 
@@ -47,6 +47,11 @@
       <div class="pause-kicker">EMPTYHELL</div>
       <h1 id="pause-title">PAUSED</h1>
       <p>MAP / SYSTEMS / EXIT</p><div id="world-status" class="world-status">SIGNALS 0 / 3 · WORLD STATE INITIALIZING</div>
+      <div class="audio-controls">
+        <button type="button" id="audio-mute" aria-pressed="false">SOUND ON</button>
+        <label class="audio-volume-label" for="audio-volume">VOLUME</label>
+        <input type="range" id="audio-volume" min="0" max="100" step="1" value="70" aria-label="Sound volume">
+      </div>
       <button type="button" id="resume">RESUME</button>
     </div>
   </div>

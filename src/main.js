@@ -14,6 +14,7 @@ import { getSurfaceTreatment } from './world/surfaces.js';
 import { getWorldLighting } from './world/lighting.js';
 import { makeSurfaceTexture } from './world/textures.js';
 import { isSimulationFrozen, simulationDelta, valueChanged, createCollider, removeCollider } from './world/frame-state.js';
+import { createSoundscape } from './audio/soundscape.js';
 
 const surfaceTreatment = getSurfaceTreatment();
 const aesthetic = getEverybodyAesthetic({ reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
@@ -52,6 +53,30 @@ if (softwareRenderer) {
 renderer.domElement.tabIndex = 0;
 renderer.domElement.setAttribute('aria-label', 'EMPTYHELL game view. WASD move, mouse look, E observe, M map, Escape pause.');
 document.querySelector('#game').appendChild(renderer.domElement);
+
+// Procedural Montréal-winter soundscape: synthesized, no audio assets.
+// Starts on the first user gesture (autoplay policy), never before.
+const soundscape = createSoundscape();
+window.__emptyhellAudio = soundscape;
+const audioMuteButton = document.querySelector('#audio-mute');
+const audioVolumeInput = document.querySelector('#audio-volume');
+function syncAudioControls() {
+  const { volume, muted } = soundscape.settings;
+  if (audioMuteButton) {
+    audioMuteButton.textContent = muted ? 'SOUND OFF' : 'SOUND ON';
+    audioMuteButton.setAttribute('aria-pressed', muted ? 'true' : 'false');
+  }
+  if (audioVolumeInput) audioVolumeInput.value = String(Math.round(volume * 100));
+}
+syncAudioControls();
+audioMuteButton?.addEventListener('click', () => { soundscape.unlock(); soundscape.toggleMute(); syncAudioControls(); soundscape.ui('tick'); });
+audioVolumeInput?.addEventListener('input', () => { soundscape.unlock(); soundscape.setVolume(Number(audioVolumeInput.value) / 100); syncAudioControls(); });
+for (const gesture of ['pointerdown', 'keydown', 'touchstart']) {
+  addEventListener(gesture, () => soundscape.unlock(), { passive: true });
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) soundscape.suspend(); else soundscape.resume();
+});
 
 const hemi = new THREE.HemisphereLight(0x8fa8cc, 0x2a2438, mobileViewport ? 0.78 : 0.88);
 scene.add(hemi);
@@ -1543,6 +1568,7 @@ let touchLookY = 0;
 
 addEventListener('keydown', event => {
   keys.add(event.code);
+  if (event.code === 'KeyN' && !event.repeat) { soundscape.toggleMute(); syncAudioControls(); soundscape.ui('tick'); }
   if (event.code === 'Escape') {
     // Modal priority: close the active world layer before touching the pause state.
     if (!mapOverlay.classList.contains('hidden')) {
@@ -1551,6 +1577,8 @@ addEventListener('keydown', event => {
     }
     if (!interactionPanel.classList.contains('hidden')) {
       interactionPanel.classList.add('hidden');
+      soundscape.setDucked(pauseOpen || mapOpen);
+      soundscape.ui('close');
       if (!pauseOpen) lockGame();
       return;
     }
@@ -1624,6 +1652,8 @@ function syncTouchControls() {
 }
 function togglePause(open) {
   pauseOpen = open;
+  soundscape.setDucked(open || mapOpen || !interactionPanel.classList.contains('hidden'));
+  soundscape.ui(open ? 'open' : 'close');
   pause.classList.toggle('hidden', !open);
   syncTouchControls();
   if (open && document.pointerLockElement) document.exitPointerLock();
@@ -1636,7 +1666,7 @@ addEventListener('keydown', event => {
   if (event.code !== 'Tab') return;
   const open = [pause, interactionPanel, mapOverlay].find(el => el && !el.classList.contains('hidden'));
   if (!open) return;
-  const focusables = [...open.querySelectorAll('button:not([disabled])')];
+  const focusables = [...open.querySelectorAll('button:not([disabled]), input:not([disabled])')];
   if (!focusables.length) return;
   const first = focusables[0];
   const last = focusables[focusables.length - 1];
@@ -1837,7 +1867,7 @@ function updateInteraction(dt = 0) {
   if (valueChanged(updateInteraction.promptText, promptText)) {
     updateInteraction.promptText = promptText;
     interactionPrompt.classList.toggle('hidden', !target);
-    if (target) interactionPrompt.textContent = promptText;
+    if (target) { interactionPrompt.textContent = promptText; soundscape.ui('tick'); }
   }
   if (touchInteract && valueChanged(touchInteract.disabled, !target)) {
     touchInteract.disabled = !target;
@@ -1883,6 +1913,9 @@ function openInteraction(target) {
   if (target.userData === signalFragment?.userData && target.userData.fragmentState === 'active') findSignalFragment();
   if (target.userData === signalTerminal?.userData && target.userData.trailState === 'active') reachSignalTrail();
   const data = target.userData.interaction;
+  soundscape.ui(target.userData.signalId ? 'signal'
+    : /COMPLETE|OPEN|HEARD|FOUND/.test(data.title) ? 'objective' : 'observe');
+  soundscape.setDucked(true);
   traceEmitter.emit({
     location: {
       x: Number(player.position.x.toFixed(2)),
@@ -1903,6 +1936,8 @@ function openInteraction(target) {
 
 function toggleMap(open) {
   mapOpen = open;
+  soundscape.setDucked(open || pauseOpen);
+  soundscape.ui(open ? 'open' : 'close');
   mapOverlay.classList.toggle('hidden', !open);
   syncTouchControls();
   if (open) document.querySelector('#map-close')?.focus();
@@ -1913,6 +1948,8 @@ function toggleMap(open) {
 
 interactionClose.addEventListener('click', () => {
   interactionPanel.classList.add('hidden');
+  soundscape.setDucked(pauseOpen || mapOpen);
+  soundscape.ui('close');
   syncTouchControls();
   if (!pauseOpen && !mapOpen) lockGame();
 });
@@ -2220,6 +2257,10 @@ function animate() {
   updateWorldLighting();
   updateRoutineNpc(dt);
   move(dt);
+  soundscape.update(dt, {
+    speed: locked && !pauseOpen && !mapOpen ? Math.hypot(velocity.x, velocity.z) : 0,
+    hour: worldClock.minutes / 60
+  });
   updateSnow(dt);
 
   const moving = locked && (Math.abs(velocity.x) + Math.abs(velocity.z) > .15);
