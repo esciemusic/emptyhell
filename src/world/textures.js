@@ -1,3 +1,5 @@
+// CI note: software renderers skip bump/anisotropy (see main.js guards),
+// so these textures stay cheap in headless browser QA.
 // Procedural surface textures: the world shipped with zero textures, so
 // every surface was one flat colour — the other half of the "low quality"
 // read. These are generated on a canvas at boot (no downloads, no assets),
