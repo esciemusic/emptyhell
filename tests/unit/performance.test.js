@@ -8,14 +8,25 @@ test('expensive world updates are throttled independently from render frames', (
   assert.equal(shouldRunExpensiveUpdate(0.25, 0.25), true);
 });
 
-test('performance budget lowers pixel ratio and shadow quality for mobile', () => {
-  assert.deepEqual(getRenderBudget({ mobile: true, devicePixelRatio: 3 }), {
-    pixelRatio: 1.25,
-    shadowMapSize: 768
+test('performance budget keeps phone resolution sharp within a pixel guard', () => {
+  // 393x727 phone at DPR 2.75: render at DPR 2, not the old blurry 1.25.
+  assert.deepEqual(getRenderBudget({ mobile: true, devicePixelRatio: 2.75, width: 393, height: 727 }), {
+    pixelRatio: 2,
+    shadowMapSize: 1024
   });
   assert.deepEqual(getRenderBudget({ mobile: false, devicePixelRatio: 1 }), {
     pixelRatio: 1,
-    shadowMapSize: 1536
+    shadowMapSize: 2048
+  });
+  // Huge viewport: total-pixel guard pulls the ratio down instead of
+  // letting fill-rate explode.
+  const big = getRenderBudget({ mobile: true, devicePixelRatio: 3, width: 1600, height: 1200 });
+  assert.ok(big.pixelRatio < 2 && big.pixelRatio >= 1);
+  assert.ok(1600 * 1200 * big.pixelRatio * big.pixelRatio <= 2400000 * 1.02);
+  // Software renderer guard: CI stays at the old cheap budget.
+  assert.deepEqual(getRenderBudget({ mobile: true, devicePixelRatio: 2.75, width: 393, height: 727, software: true }), {
+    pixelRatio: 1,
+    shadowMapSize: 768
   });
 });
 

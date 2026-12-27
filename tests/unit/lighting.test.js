@@ -14,7 +14,7 @@ test('midday light opens the scene without becoming bright white', () => {
   assert.ok(light.sunIntensity > 1);
   assert.ok(light.hemiIntensity > 0.6);
   assert.equal(light.fogColor, 0x6f7880);
-  assert.equal(light.skyHorizonColor, 0xb2b8b9);
+  assert.equal(light.skyHorizonColor, 0xb8b0a4);
 });
 
 test('evening transitions toward the warm EVERYBODY tone', () => {

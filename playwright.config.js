@@ -3,8 +3,12 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests',
   testMatch: '**/*.spec.js',
-  timeout: 30000,
-  expect: { timeout: 10000 },
+  // Software-rendered WebGL world generation + tap handling legitimately
+  // exceeds 30s on shared CI runners (duplicate workflows alternate
+  // timeouts while the identical suite passes in the other job).
+  timeout: 60000,
+  expect: { timeout: 15000 },
+  retries: process.env.CI ? 1 : 0,
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],

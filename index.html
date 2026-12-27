@@ -16,56 +16,58 @@
   <meta name="twitter:title" content="EMPTYHELL — ESCIE">
   <meta name="twitter:description" content="EMPTYHELL — the ESCIE virtual world. A browser-first 3D Montréal winter prototype: load, spawn, move, look, interact.">
   <title>EMPTYHELL — ESCIE</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2308090b'/%3E%3Crect x='10' y='10' width='44' height='44' fill='none' stroke='%23343638' stroke-width='4'/%3E%3Cpath d='M22 46V18h20M22 32h16M22 46h20' stroke='%23c98a3d' stroke-width='6' fill='none'/%3E%3Ccircle cx='48' cy='16' r='5' fill='%235b4a8a'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./src/styles.css">
 </head>
 <body>
-  <div id="loading" class="loading">EMPTYHELL <span>INITIALIZING</span></div>
+  <div id="loading" class="loading" role="status" aria-live="polite">EMPTYHELL <span>INITIALIZING</span></div>
+  <noscript><div class="noscript">EMPTYHELL needs JavaScript and WebGL to enter the world.</div></noscript>
   <div id="game"></div>
 
   <div id="mobile-controls" class="mobile-controls" aria-hidden="true">
-    <div id="touch-stick" class="touch-stick"><div id="touch-knob" class="touch-knob"></div></div>
+    <div id="touch-stick" class="touch-stick" aria-hidden="true"><div id="touch-knob" class="touch-knob"></div></div>
     <div id="touch-look" class="touch-look" aria-hidden="true"></div>
     <div class="touch-actions">
-      <button id="touch-interact" class="touch-action" aria-label="Observe" disabled>OBS</button>
-      <button id="touch-map" class="touch-action" aria-label="Map">M</button>
-      <button id="touch-pause" class="touch-action" aria-label="Pause">Ⅱ</button>
+      <button type="button" id="touch-interact" class="touch-action" aria-label="Observe" disabled>OBS</button>
+      <button type="button" id="touch-map" class="touch-action" aria-label="Map">M</button>
+      <button type="button" id="touch-pause" class="touch-action" aria-label="Pause">Ⅱ</button>
     </div>
   </div>
 
-  <div id="hud" class="hud" aria-hidden="true">
+  <div id="hud" class="hud">
     <div class="hud-brand">EMPTYHELL</div>
     <div class="hud-state">PARC-EXTENSION / MONTRÉAL · <span id="world-clock">08:00</span></div>
     <div class="hud-crosshair">+</div>
     <div class="hud-hint">WASD MOVE · MOUSE LOOK · E OBSERVE · M MAP · ESC PAUSE</div>
-    <div id="interaction-prompt" class="interaction-prompt hidden">E  EXAMINE</div>
+    <div id="interaction-prompt" class="interaction-prompt hidden" role="status">E  EXAMINE</div>
   </div>
 
-  <div id="pause" class="pause hidden">
+  <div id="pause" class="pause hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
     <div class="pause-panel">
       <div class="pause-kicker">EMPTYHELL</div>
-      <h1>PAUSED</h1>
+      <h1 id="pause-title">PAUSED</h1>
       <p>MAP / SYSTEMS / EXIT</p><div id="world-status" class="world-status">SIGNALS 0 / 3 · WORLD STATE INITIALIZING</div>
-      <button id="resume">RESUME</button>
+      <button type="button" id="resume">RESUME</button>
     </div>
   </div>
 
-  <div id="interaction-panel" class="interaction-panel hidden">
+  <div id="interaction-panel" class="interaction-panel hidden" role="dialog" aria-modal="true" aria-labelledby="interaction-title">
     <div class="interaction-card">
       <div class="interaction-kicker">OBSERVE</div>
       <h2 id="interaction-title">OBJECT</h2>
       <p id="interaction-text"></p>
-      <button id="interaction-close">CLOSE</button>
+      <button type="button" id="interaction-close">CLOSE</button>
     </div>
   </div>
 
-  <div id="map-overlay" class="map-overlay hidden">
+  <div id="map-overlay" class="map-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="map-title">
     <div class="map-card">
       <div class="map-head">
         <div>
           <div class="map-kicker">EMPTYHELL / MONTRÉAL</div>
-          <h2>MONTRÉAL</h2>
+          <h2 id="map-title">MONTRÉAL</h2>
         </div>
-        <button id="map-close" aria-label="Close map">×</button>
+        <button type="button" id="map-close" aria-label="Close map">×</button>
       </div>
       <div class="map" id="world-map">
         <div class="map-city">MONTRÉAL</div>
