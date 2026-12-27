@@ -14,6 +14,8 @@ test('EMPTYHELL boots and exposes the playable shell', async ({ page }, testInfo
   await expect(page.locator('canvas')).toBeVisible();
   await expect(page.locator('#loading')).toHaveClass(/hidden/, { timeout: 3000 });
   await expect(page.locator('#hud')).toContainText('WASD MOVE');
+  await expect(page.locator('#objective-hud')).toContainText('OBJECTIVE');
+  await expect(page.locator('#objective-title')).not.toBeEmpty();
   expect(errors).toEqual([]);
   await page.screenshot({ path: 'test-results/emptyhell-spawn.png', fullPage: true });
 

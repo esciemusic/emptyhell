@@ -201,3 +201,11 @@ body{
 .audio-controls button{min-height:44px}
 .audio-controls button[aria-pressed="true"]{border-color:var(--purple);color:rgba(231,225,213,.55)}
 .audio-controls input[type="range"]:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+
+/* Objective HUD: always-visible mission, EVERYBODY grade hard edges. */
+.objective-hud{position:absolute;top:18px;right:20px;max-width:min(300px,62vw);padding:10px 12px;border:1px solid var(--concrete);border-top:3px solid var(--amber);background:rgba(10,10,13,.82);box-shadow:6px 6px 0 rgba(0,0,0,.4)}
+.objective-kicker{font-size:8px;letter-spacing:.24em;color:var(--amber)}
+.objective-title{margin-top:4px;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--paper)}
+.objective-detail{margin-top:3px;font-size:10px;line-height:1.45;color:rgba(231,225,213,.62)}
+.objective-hud.complete{border-top-color:var(--purple)}
+@media(max-width:600px){.objective-hud{top:14px;right:14px;max-width:58vw;padding:8px 10px}.objective-title{font-size:11px}}
