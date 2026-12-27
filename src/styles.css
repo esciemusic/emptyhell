@@ -193,3 +193,11 @@ body{
 .map-player{background:var(--amber);box-shadow:0 0 0 5px rgba(201,138,61,.14),0 0 18px rgba(201,138,61,.65)}
 .world-map-svg line.major{stroke:rgba(74,111,165,.55)}
 .world-map-svg #map-rail line{stroke:rgba(139,116,199,.5)}
+
+/* Procedural soundscape controls (pause panel). EVERYBODY grade. */
+.audio-controls{display:flex;align-items:center;gap:12px;margin:0 0 16px}
+.audio-volume-label{font-size:9px;letter-spacing:.2em;color:var(--amber)}
+.audio-controls input[type="range"]{flex:1;accent-color:var(--amber);min-height:44px;cursor:pointer}
+.audio-controls button{min-height:44px}
+.audio-controls button[aria-pressed="true"]{border-color:var(--purple);color:rgba(231,225,213,.55)}
+.audio-controls input[type="range"]:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
