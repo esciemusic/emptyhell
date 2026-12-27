@@ -1,49 +1,82 @@
 # EMPTYHELL
 
-Browser-first 3D game prototype for the ESCIE universe.
+Browser-first 3D virtual world for the ESCIE universe — a grounded
+Montréal winter slice around Parc-Extension, built with Three.js and Vite.
+No CDN at runtime; the game runs from a static build.
 
-## Visual standard
-See `VISUAL-DIRECTION.md`.
+**Live:** https://esciemusic.github.io/emptyhell/
+
+## Visual language
+
+Same concept as the EVERYBODY animated series: black, concrete gray, blue,
+purple, amber. Grounded Montréal government-housing streets, graphic-novel
+grade, not glossy. See `VISUAL-DIRECTION.md`.
 
 **Reality first. ESCIE second. Distortion last.**
 
-## Phase 1 target
-LOAD → SPAWN → MOVE → LOOK → INTERACT → PAUSE/MAP → EXIT
+## What is playable now
 
-## Current prototype
-This first foundation establishes:
-- fullscreen WebGL renderer
-- cinematic cold Montréal-inspired lighting
-- winter surface/material language
-- residential massing
-- railway/fence pressure boundaries
-- park anchor
-- third-person-style player presentation
-- mouse look / movement foundation
-- pause overlay
-- mobile-safe viewport shell
+LOAD → SPAWN → MOVE → LOOK → OBSERVE → PAUSE/MAP
 
-The geometry is intentionally provisional. It is **not yet a verified reconstruction of Parc-Extension**. Real map/terrain/street data must be verified before production world-building.
+- Third-person movement and camera with collision, desktop pointer lock
+  and mobile touch controls (stick, look, observe, map, pause).
+- A verified Parc-Extension slice: municipal road centrelines, the
+  Parc du Centenaire polygon, 128 source buildings, and the railway layer.
+  Decorative detail never alters verified footprints or colliders.
+- A living world clock (first visit starts 08:00), day/night lighting,
+  winter snow, street lights, and a routine NPC with bounded awareness.
+- A signal progression chain — discovery signals, route, transmission,
+  encounter, fragment, trail, restored power, powered access, chamber,
+  descent, and the lower signal — persisted in `localStorage`, so progress
+  survives reloads. The pause screen reports the current stage.
+- Map overlay of the active slice, interaction panels, and pause that
+  freezes world simulation (clock, snow, NPC, movement).
+- Procedural surface textures (brick, concrete, asphalt, snow) generated
+  at boot — no texture downloads. Render quality is guarded by a
+  total-pixel budget so phones stay sharp without melting.
 
-## Development rule
-Do not scale the world until a small vertical slice looks and feels correct.
+The geometry beyond the verified slice is intentionally provisional. This
+is **not yet a verified reconstruction of all of Parc-Extension**; real
+map/terrain/street data must be verified before production world-building.
 
-## Build verification
+## Controls
 
-GitHub Actions builds the project on pushes and pull requests to `main`.
+| Input | Action |
+|---|---|
+| WASD | Move |
+| Mouse | Look (click the game to pointer-lock) |
+| E | Observe / interact |
+| M | Map |
+| Escape | Pause / close modal |
+| Touch stick + drag | Move / look on mobile |
+| OBS · M · Ⅱ | Observe · map · pause on mobile |
 
-## Live
-
-https://esciemusic.github.io/emptyhell/ (GitHub Pages, deployed by `.github/workflows/pages.yml` on pushes to `main`).
-
-## Local development
+## Development
 
 ```sh
 npm ci
 npm run dev          # Vite dev server
 npm run test:unit    # Node unit tests (tests/unit/)
 npm run build        # production build to dist/
-npm run test:browser # Playwright smoke tests (starts its own dev server on 4173)
+npm run test:browser # Playwright smoke tests (dev server on 4173)
+npm test             # unit + build + browser
 ```
 
-Three.js is a pinned dependency (`three` in `package.json`) bundled by Vite; the game needs no CDN at runtime.
+Three.js is a pinned dependency (`three` in `package.json`) bundled by
+Vite. GitHub Actions builds and tests pushes and pull requests to `main`;
+GitHub Pages deploys `main` via `.github/workflows/pages.yml`.
+
+## Layout
+
+- `src/main.js` — world construction, progression, input, render loop
+- `src/player/` — movement, camera, interaction, input capabilities, trace
+- `src/world/` — clock, lighting, routine, perception, knowledge,
+  performance budget, aesthetic palette, surfaces, procedural textures,
+  frame-state (pause/modal freeze, colliders, DOM-write caching)
+- `src/contracts/` — global identity contract
+- `data/` — verified geometry inputs
+- `tests/unit/` — Node tests; `tests/smoke.spec.js` — Playwright smoke
+
+## Development rule
+
+Do not scale the world until a small vertical slice looks and feels correct.
