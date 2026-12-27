@@ -15,6 +15,7 @@ import { getWorldLighting } from './world/lighting.js';
 import { makeSurfaceTexture } from './world/textures.js';
 import { isSimulationFrozen, simulationDelta, valueChanged, createCollider, removeCollider } from './world/frame-state.js';
 import { createSoundscape } from './audio/soundscape.js';
+import { MISSION_STORAGE_KEY, parseMissionProgress, serializeMissionProgress, currentObjective, missionProgressCount } from './world/missions.js';
 
 const surfaceTreatment = getSurfaceTreatment();
 const aesthetic = getEverybodyAesthetic({ reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
@@ -801,6 +802,8 @@ const savedSublevel = (() => { try { return localStorage.getItem(sublevelStorage
 let sublevelEntered = savedSublevel;
 const savedLowerSignal = (() => { try { return localStorage.getItem(lowerSignalStorageKey) === 'heard'; } catch { return false; } })();
 let lowerSignalHeard = savedLowerSignal;
+const missionProgress = parseMissionProgress((() => { try { return localStorage.getItem(MISSION_STORAGE_KEY); } catch { return null; } })());
+function saveMissionProgress() { try { localStorage.setItem(MISSION_STORAGE_KEY, serializeMissionProgress(missionProgress)); } catch {} }
 warm.intensity = powerRestored ? 24 : 16;
 const savedDiscovery = (() => {
   try {
@@ -817,6 +820,9 @@ const discoveryState = {
   total: 3
 };
 const worldStatus = document.querySelector('#world-status');
+const objectiveHud = document.querySelector('#objective-hud');
+const objectiveTitle = document.querySelector('#objective-title');
+const objectiveDetail = document.querySelector('#objective-detail');
 
 // Powered utility enclosure: a physical next-layer space, not a floating marker.
 const utilityWallMat = new THREE.MeshStandardMaterial({ color:0x3b3f42, roughness:.94, metalness:.08 });
@@ -904,6 +910,91 @@ const sublevelReceiver = interactable(
 );
 sublevelReceiver.visible = sublevelEntered;
 sublevelReceiver.userData.sublevelState = lowerSignalHeard ? 'heard' : (sublevelEntered ? 'entered' : 'locked');
+
+// Next mission chain beyond the lower gate: EVERYBODY's building.
+// Grounded ordinary life — stairwell sounds, a dead hallway breaker, the
+// rooftop door. No characters/likenesses; the building itself is the cast.
+box(7,.18,44,sublevelFloorMat,382,.02,-266,{castShadow:false});
+const extLeftWall=box(.35,3,44,sublevelWallMat,378.3,1.5,-266);
+const extRightWall=box(.35,3,44,sublevelWallMat,385.7,1.5,-266);
+box(7,.22,44,sublevelWallMat,382,3.05,-266,{castShadow:false});
+addCollider(378.3,-266,.35,44,extLeftWall);
+addCollider(385.7,-266,.35,44,extRightWall);
+const extEndWall=box(7,3,.35,sublevelWallMat,382,1.5,-288);
+addCollider(382,-288,7,.35,extEndWall);
+// Apartment doors along the hallway, one ajar with amber light.
+const doorMat = new THREE.MeshStandardMaterial({ color:0x4a3a2c, roughness:.85 });
+const ajarGlowMat = new THREE.MeshStandardMaterial({ color:0x8a5a28, emissive:0xc98a3d, emissiveIntensity:.9, roughness:.6 });
+for (const [dx,dz] of [[378.6,-252],[385.4,-258],[378.6,-272],[385.4,-278]]) {
+  box(.18,2.2,1.0,doorMat,dx,1.1,dz,{castShadow:false});
+}
+const stairwellDoor = interactable(
+  box(.18,2.2,1.0,ajarGlowMat,385.4,1.1,-252,{castShadow:false}),
+  missionProgress.stairwellHeard ? 'STAIRWELL / HEARD' : 'STAIRWELL / LISTEN',
+  missionProgress.stairwellHeard
+    ? 'The building keeps living behind every door. Everybody is somebody’s main character.'
+    : 'Behind the doors: a kettle, a radio low, somebody laughing, somebody arguing about nothing. A whole building, awake.'
+);
+stairwellDoor.visible = lowerSignalHeard;
+stairwellDoor.userData.missionState = missionProgress.stairwellHeard ? 'heard' : (lowerSignalHeard ? 'active' : 'locked');
+const stairwellLight = new THREE.PointLight(0xc98a3d, missionProgress.stairwellHeard ? 1.1 : .5, 9, 2);
+stairwellLight.position.set(384,1.8,-252); scene.add(stairwellLight);
+
+const meterPanel = interactable(
+  box(.9,1.4,.22,darkMat,378.8,1.3,-266,{castShadow:false}),
+  missionProgress.meterRestored ? 'METER ROOM / LIT' : 'METER ROOM / BREAKER',
+  missionProgress.meterRestored
+    ? 'The hallway light holds. Somebody upstairs will notice and say nothing.'
+    : 'One breaker is down. The hallway has been dark for everybody, not just you.'
+);
+meterPanel.visible = missionProgress.stairwellHeard;
+meterPanel.userData.missionState = missionProgress.meterRestored ? 'restored' : (missionProgress.stairwellHeard ? 'active' : 'locked');
+const hallwayLights = [];
+for (const z of [-250,-262,-274,-284]) {
+  const l = new THREE.PointLight(0xd9a05a, missionProgress.meterRestored ? 1.0 : 0, 11, 2);
+  l.position.set(382,2.6,z); scene.add(l); hallwayLights.push(l);
+  box(.5,.08,.5, missionProgress.meterRestored ? ajarGlowMat : darkMat, 382,2.9,z,{castShadow:false});
+}
+const rooftopDoor = interactable(
+  box(1.4,2.4,.2,doorMat,382,1.2,-287.6,{castShadow:false}),
+  missionProgress.rooftopOpen ? 'ROOFTOP / OPEN' : 'ROOFTOP / DOOR',
+  missionProgress.rooftopOpen
+    ? 'Cold air, the whole block below, everybody home. The slice is complete — for now.'
+    : 'Stairs up. The door is heavy with winter, but it is not locked.'
+);
+rooftopDoor.visible = missionProgress.meterRestored;
+rooftopDoor.userData.missionState = missionProgress.rooftopOpen ? 'open' : (missionProgress.meterRestored ? 'active' : 'locked');
+const rooftopLight = new THREE.PointLight(0x6f86a8, missionProgress.rooftopOpen ? 1.4 : 0, 12, 2);
+rooftopLight.position.set(382,2.2,-285); scene.add(rooftopLight);
+
+function completeStairwell() {
+  if (!lowerSignalHeard || stairwellDoor.userData.missionState !== 'active') return;
+  stairwellDoor.userData.missionState = 'heard'; missionProgress.stairwellHeard = true;
+  stairwellDoor.userData.interaction.title = 'STAIRWELL / HEARD';
+  stairwellDoor.userData.interaction.text = 'The building keeps living behind every door. Everybody is somebody’s main character.';
+  stairwellLight.intensity = 1.1; meterPanel.visible = true;
+  meterPanel.userData.missionState = missionProgress.meterRestored ? 'restored' : 'active';
+  saveMissionProgress(); updateWorldStatus();
+}
+function restoreMeter() {
+  if (meterPanel.userData.missionState !== 'active') return;
+  meterPanel.userData.missionState = 'restored'; missionProgress.meterRestored = true;
+  meterPanel.userData.interaction.title = 'METER ROOM / LIT';
+  meterPanel.userData.interaction.text = 'The breaker clicks. The hallway light comes back for everybody.';
+  for (const l of hallwayLights) l.intensity = 1.0;
+  rooftopDoor.visible = true;
+  rooftopDoor.userData.missionState = missionProgress.rooftopOpen ? 'open' : 'active';
+  saveMissionProgress(); updateWorldStatus();
+}
+function openRooftop() {
+  if (rooftopDoor.userData.missionState !== 'active') return;
+  rooftopDoor.userData.missionState = 'open'; missionProgress.rooftopOpen = true;
+  rooftopDoor.userData.interaction.title = 'ROOFTOP / OPEN';
+  rooftopDoor.userData.interaction.text = 'Cold air, the whole block below, everybody home. The slice is complete — for now.';
+  rooftopDoor.position.y += 2.2; rooftopLight.intensity = 1.4;
+  saveMissionProgress(); updateWorldStatus();
+}
+
 const powerAccess = interactable(
   box(1.4,2.3,.16,darkMat,382,1.15,-204),
   accessOpen ? 'ACCESS / OPEN' : (powerRestored ? 'ACCESS / POWERED' : 'ACCESS / LOCKED'),
@@ -977,6 +1068,8 @@ function completeSublevelSignal() {
   // addCollider returned, or the raised gate stays invisibly solid.
   if (lowerGateCollider) removeCollider(colliders, lowerGateCollider);
   lowerGate.position.y = 3.1;
+  stairwellDoor.visible = true;
+  if (stairwellDoor.userData.missionState === 'locked') stairwellDoor.userData.missionState = 'active';
   updateWorldStatus();
 }
 
@@ -1024,6 +1117,20 @@ function updateWorldStatus() {
           : 'WORLD STATE ACTIVE';
     worldStatus.textContent = 'SIGNALS ' + count + ' / ' + discoveryState.total + ' · ' + stage;
   }
+  const missionState = {
+    signalsFound: discoveryState.found.size, signalsTotal: discoveryState.total,
+    route: routeDestination?.userData.routeState === 'reached',
+    transmission: transmissionComplete, encounter: encounterComplete, door: doorOpen,
+    fragment: fragmentFound, trail: trailReached, power: powerRestored,
+    access: accessOpen, chamber: chamberHeard, sublevel: sublevelEntered,
+    lowerSignal: lowerSignalHeard, ...missionProgress
+  };
+  const objective = currentObjective(missionState);
+  const progress = missionProgressCount(missionState);
+  if (objectiveTitle) objectiveTitle.textContent = objective.title;
+  if (objectiveDetail) objectiveDetail.textContent = objective.detail + ' · ' + progress.done + '/' + progress.total;
+  if (objectiveHud) objectiveHud.classList.toggle('complete', objective.complete);
+  if (worldStatus) worldStatus.textContent += ' · OBJECTIVE: ' + objective.title;
 }
 
 function discoverSignal(id) {
@@ -1903,6 +2010,9 @@ function openInteraction(target) {
   if (target === chamberReceiver && target.userData.chamberState === 'active') completeChamber();
   if (target === descentHatch && target.userData.descentState === 'active') openDescent();
   if (target === sublevelReceiver && target.userData.sublevelState === 'entered') completeSublevelSignal();
+  if (target === stairwellDoor) completeStairwell();
+  if (target === meterPanel) restoreMeter();
+  if (target === rooftopDoor) openRooftop();
 
   if (!target) return;
   if (target.userData.signalId) discoverSignal(target.userData.signalId);
