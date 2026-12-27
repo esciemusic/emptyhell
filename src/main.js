@@ -8,10 +8,11 @@ import { WorldClock, parseSavedWorldMinutes } from './world/clock.js';
 import { getRoutineSegment } from './world/routine.js';
 import { canPerceive, buildAwareness } from './world/perception.js';
 import { createMemory, rememberObservation, learnFact, hasFact } from './world/knowledge.js';
-import { shouldRunExpensiveUpdate, getRenderBudget, getShadowRefreshIntervalFrames } from './world/performance.js';
+import { shouldRunExpensiveUpdate, getRenderBudget, getShadowRefreshIntervalFrames, isSoftwareRenderer } from './world/performance.js';
 import { getEverybodyAesthetic } from './world/aesthetic.js';
 import { getSurfaceTreatment } from './world/surfaces.js';
 import { getWorldLighting } from './world/lighting.js';
+import { makeSurfaceTexture } from './world/textures.js';
 import { isSimulationFrozen, simulationDelta, valueChanged, createCollider, removeCollider } from './world/frame-state.js';
 
 const surfaceTreatment = getSurfaceTreatment();
@@ -26,14 +27,14 @@ camera.position.set(0, 2.0, 8);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true });
 const mobileViewport = window.matchMedia('(max-width: 800px), (pointer: coarse)').matches;
 const inputCapabilities = getInputCapabilities({ width: innerWidth, coarsePointer: window.matchMedia('(pointer: coarse)').matches, maxTouchPoints: navigator.maxTouchPoints });
-const renderBudget = getRenderBudget({ mobile: mobileViewport, devicePixelRatio });
+let renderBudget = getRenderBudget({ mobile: mobileViewport, devicePixelRatio, width: innerWidth, height: innerHeight });
 renderer.setPixelRatio(renderBudget.pixelRatio);
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = mobileViewport ? 0.94 : 1.0;
+renderer.toneMappingExposure = mobileViewport ? 1.04 : 1.08;
 renderer.shadowMap.autoUpdate = false; // refreshed on a timer in animate(); see shadowRefreshTimer
 const glContext = renderer.getContext();
 const debugRendererInfo = glContext.getExtension('WEBGL_debug_renderer_info');
@@ -41,19 +42,33 @@ const rendererName = debugRendererInfo ? glContext.getParameter(debugRendererInf
 // A full shadow pass is cheap on a GPU but takes seconds under software
 // rendering (headless CI), so refresh far less often there.
 const shadowRefreshInterval = getShadowRefreshIntervalFrames(rendererName);
+const softwareRenderer = isSoftwareRenderer(rendererName);
+if (softwareRenderer) {
+  renderer.shadowMap.enabled = false;
+  renderBudget = getRenderBudget({ mobile: mobileViewport, devicePixelRatio, width: innerWidth, height: innerHeight, software: true });
+  renderer.setPixelRatio(renderBudget.pixelRatio);
+  renderer.setSize(innerWidth, innerHeight);
+}
+renderer.domElement.tabIndex = 0;
+renderer.domElement.setAttribute('aria-label', 'EMPTYHELL game view. WASD move, mouse look, E observe, M map, Escape pause.');
 document.querySelector('#game').appendChild(renderer.domElement);
 
-const hemi = new THREE.HemisphereLight(0x9fb7d1, 0x11151a, mobileViewport ? 0.68 : 0.78);
+const hemi = new THREE.HemisphereLight(0x8fa8cc, 0x2a2438, mobileViewport ? 0.78 : 0.88);
 scene.add(hemi);
 
 const moon = new THREE.DirectionalLight(0xc9dcf4, mobileViewport ? 1.15 : 1.32);
 moon.position.set(-80, 95, 60);
 moon.castShadow = true;
 moon.shadow.mapSize.set(renderBudget.shadowMapSize, renderBudget.shadowMapSize);
-moon.shadow.camera.left = -180;
-moon.shadow.camera.right = 180;
-moon.shadow.camera.top = 180;
-moon.shadow.camera.bottom = -180;
+// Tight shadow frustum that follows the player (see animate): 768px over
+// 360m was ~2 texels/metre of mush; 1024px over 140m reads as real shadow.
+moon.shadow.camera.left = -70;
+moon.shadow.camera.right = 70;
+moon.shadow.camera.top = 70;
+moon.shadow.camera.bottom = -70;
+moon.shadow.bias = -0.0004;
+moon.shadow.normalBias = 0.03;
+scene.add(moon.target);
 scene.add(moon);
 
 const warm = new THREE.PointLight(0xffc78a, 7, 18, 2);
@@ -64,34 +79,44 @@ scene.add(warm);
 const skyMaterial = new THREE.ShaderMaterial({
   side: THREE.BackSide,
   depthWrite: false,
-  uniforms: {
+  uniforms: { purpleColor: { value: new THREE.Color(0x3d3260) },
     topColor: { value: new THREE.Color(0x171b20) },
     horizonColor: { value: new THREE.Color(0x59636c) },
     bottomColor: { value: new THREE.Color(0x08090b) },
     horizonPower: { value: 1.35 }
   },
   vertexShader: `varying float vHeight; void main(){ vHeight = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-  fragmentShader: `uniform vec3 topColor; uniform vec3 horizonColor; uniform vec3 bottomColor; uniform float horizonPower; varying float vHeight; void main(){ float h = clamp(vHeight * 0.5 + 0.5, 0.0, 1.0); float horizon = pow(1.0 - abs(vHeight), horizonPower); vec3 sky = mix(bottomColor, topColor, smoothstep(0.08, 0.82, h)); sky = mix(sky, horizonColor, horizon * 0.72); gl_FragColor = vec4(sky,1.0); }`
+  fragmentShader: `uniform vec3 topColor; uniform vec3 horizonColor; uniform vec3 bottomColor; uniform float horizonPower; varying float vHeight; void main(){ float h = clamp(vHeight * 0.5 + 0.5, 0.0, 1.0); float horizon = pow(1.0 - abs(vHeight), horizonPower); vec3 sky = mix(bottomColor, topColor, smoothstep(0.08, 0.82, h));
+    sky = mix(sky, purpleColor, smoothstep(0.42, 0.12, h) * 0.45); sky = mix(sky, horizonColor, horizon * 0.72); gl_FragColor = vec4(sky,1.0); }`
 });
 const skyDome = new THREE.Mesh(new THREE.SphereGeometry(440, 32, 16), skyMaterial);
 skyDome.frustumCulled = false;
 skyDome.renderOrder = -10;
 scene.add(skyDome);
 
-const groundMat = new THREE.MeshStandardMaterial({ color:0x4a4a48, roughness:.92, metalness:.02 });
-const asphaltMat = new THREE.MeshStandardMaterial({ color:0x25282b, roughness:surfaceTreatment.asphalt.roughness, metalness:surfaceTreatment.asphalt.metalness });
-const sidewalkMat = new THREE.MeshStandardMaterial({ color:0x777876, roughness:surfaceTreatment.concrete.roughness, metalness:surfaceTreatment.concrete.metalness });
-const snowMat = new THREE.MeshStandardMaterial({ color:0xc7c9c6, roughness:surfaceTreatment.snow.roughness, metalness:surfaceTreatment.snow.metalness });
-const brickMat = new THREE.MeshStandardMaterial({ color:0x654f4b, roughness:surfaceTreatment.brick.roughness, metalness:surfaceTreatment.brick.metalness });
-const brickMatCool = new THREE.MeshStandardMaterial({ color:0x5b5050, roughness:surfaceTreatment.brick.roughness, metalness:surfaceTreatment.brick.metalness });
-const brickMatWarm = new THREE.MeshStandardMaterial({ color:0x6b5148, roughness:surfaceTreatment.brick.roughness, metalness:surfaceTreatment.brick.metalness });
-const brickMatPale = new THREE.MeshStandardMaterial({ color:0x62585a, roughness:surfaceTreatment.brick.roughness, metalness:surfaceTreatment.brick.metalness });
-const brickDarkMat = new THREE.MeshStandardMaterial({ color:0x4c4140, roughness:.94 });
-const concreteMat = new THREE.MeshStandardMaterial({ color:0x626467, roughness:surfaceTreatment.concrete.roughness, metalness:surfaceTreatment.concrete.metalness });
+const maxAnisotropy = softwareRenderer ? 1 : Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const bumpFactor = softwareRenderer ? 0 : 1;
+const groundTex = makeSurfaceTexture(THREE, { kind:'concrete', repeat:[36,36], anisotropy:maxAnisotropy, seed:11 });
+const asphaltTex = makeSurfaceTexture(THREE, { kind:'asphalt', repeat:[10,10], anisotropy:maxAnisotropy, seed:23 });
+const concreteTex = makeSurfaceTexture(THREE, { kind:'concrete', repeat:[6,6], anisotropy:maxAnisotropy, seed:37 });
+const snowTex = makeSurfaceTexture(THREE, { kind:'snow', repeat:[0.12,0.12], anisotropy:maxAnisotropy, seed:41 });
+// ExtrudeGeometry UVs are shape metres, so brick tiling is world-scale:
+// one 16-course tile every ~3.6m.
+const brickTex = makeSurfaceTexture(THREE, { kind:'brick', repeat:[0.28,0.28], anisotropy:maxAnisotropy, seed:53 });
+const groundMat = new THREE.MeshStandardMaterial({ color:0x55534e, roughness:.94, metalness:.02, map:groundTex, bumpMap:groundTex, bumpScale:.6*bumpFactor });
+const asphaltMat = new THREE.MeshStandardMaterial({ color:0x2b2e33, roughness:surfaceTreatment.asphalt.roughness, metalness:surfaceTreatment.asphalt.metalness, map:asphaltTex, bumpMap:asphaltTex, bumpScale:.35*bumpFactor });
+const sidewalkMat = new THREE.MeshStandardMaterial({ color:0x83837f, roughness:surfaceTreatment.concrete.roughness, metalness:surfaceTreatment.concrete.metalness, map:concreteTex, bumpMap:concreteTex, bumpScale:.4*bumpFactor });
+const snowMat = new THREE.MeshStandardMaterial({ color:0xdde4ea, roughness:.9, metalness:0, map:snowTex, bumpMap:snowTex, bumpScale:1.4*bumpFactor });
+const brickMat = new THREE.MeshStandardMaterial({ color:0x7a5a4e, roughness:.92, metalness:0, map:brickTex, bumpMap:brickTex, bumpScale:.5*bumpFactor });
+const brickMatCool = new THREE.MeshStandardMaterial({ color:0x5d5a66, roughness:.92, metalness:0, map:brickTex, bumpMap:brickTex, bumpScale:.5*bumpFactor });
+const brickMatWarm = new THREE.MeshStandardMaterial({ color:0x7d5f4c, roughness:.92, metalness:0, map:brickTex, bumpMap:brickTex, bumpScale:.5*bumpFactor });
+const brickMatPale = new THREE.MeshStandardMaterial({ color:0x6e6862, roughness:.92, metalness:0, map:brickTex, bumpMap:brickTex, bumpScale:.5*bumpFactor });
+const brickDarkMat = new THREE.MeshStandardMaterial({ color:0x4c4248, roughness:.92, metalness:0, map:brickTex, bumpMap:brickTex, bumpScale:.5*bumpFactor });
+const concreteMat = new THREE.MeshStandardMaterial({ color:0x6a6d72, roughness:surfaceTreatment.concrete.roughness, metalness:surfaceTreatment.concrete.metalness, map:concreteTex, bumpMap:concreteTex, bumpScale:.4*bumpFactor });
 const darkMat = new THREE.MeshStandardMaterial({ color:0x1c2024, roughness:.82 });
 const glassMat = new THREE.MeshStandardMaterial({ color:0x29353e, roughness:surfaceTreatment.glass.roughness, metalness:surfaceTreatment.glass.metalness });
 const windowDarkMat = new THREE.MeshStandardMaterial({ color:0x172027, roughness:.32, metalness:.08, emissive:0x071016, emissiveIntensity:.18 });
-const windowWarmMat = new THREE.MeshStandardMaterial({ color:0x8a765d, roughness:.28, metalness:.04, emissive:0xffb56a, emissiveIntensity:.55 });
+const windowWarmMat = new THREE.MeshStandardMaterial({ color:0x9a7a52, roughness:.3, metalness:.04, emissive:0xd98a3d, emissiveIntensity:.85 });
 
 function box(w,h,d,mat,x,y,z,opts={}) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
@@ -262,7 +287,7 @@ function footprintBuilding(points, h, mat=brickMat) {
   geom.computeVertexNormals();
   const mesh = new THREE.Mesh(geom, facadeMat);
   mesh.rotation.x = -Math.PI / 2;
-  mesh.castShadow = !mobileViewport;
+  mesh.castShadow = !softwareRenderer;
   mesh.receiveShadow = true;
   scene.add(mesh);
 
@@ -530,7 +555,7 @@ PARK_POLYGON.forEach(([x,z],i) => i ? parkShape.lineTo(x,z) : parkShape.moveTo(x
 const parkMesh = new THREE.Mesh(new THREE.ShapeGeometry(parkShape),snowMat);
 parkMesh.rotation.x = -Math.PI/2;
 parkMesh.position.y = .14;
-parkMesh.receiveShadow = false;
+parkMesh.receiveShadow = true;
 scene.add(parkMesh);
 
 // VERIFIED RAILWAY LAYER
@@ -1573,7 +1598,7 @@ function tryMove(dx, dz) {
 }
 
 let yaw = 0;
-let pitch = 0.16;
+let pitch = 0.05;
 let locked = false;
 const pause = document.querySelector('#pause');
 const resume = document.querySelector('#resume');
@@ -1602,7 +1627,22 @@ function togglePause(open) {
   pause.classList.toggle('hidden', !open);
   syncTouchControls();
   if (open && document.pointerLockElement) document.exitPointerLock();
+  if (open) resume.focus();
+  else renderer.domElement.focus?.();
 }
+
+// Keep Tab inside whichever modal is open; Escape handling already exists.
+addEventListener('keydown', event => {
+  if (event.code !== 'Tab') return;
+  const open = [pause, interactionPanel, mapOverlay].find(el => el && !el.classList.contains('hidden'));
+  if (!open) return;
+  const focusables = [...open.querySelectorAll('button:not([disabled])')];
+  if (!focusables.length) return;
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+  else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+});
 
 function lockGame() {
   if (pauseOpen) return;
@@ -1712,23 +1752,18 @@ function releaseTouchLook(event) {
 touchLook?.addEventListener('pointerup', releaseTouchLook);
 touchLook?.addEventListener('pointercancel', releaseTouchLook);
 
-touchInteract?.addEventListener('pointerdown', event => {
-  event.preventDefault();
+touchInteract?.addEventListener('click', () => {
   if (!pauseOpen && !mapOpen && activeInteraction) openInteraction(activeInteraction);
 });
-touchMap?.addEventListener('pointerdown', event => {
-  event.preventDefault();
+touchMap?.addEventListener('click', () => {
   if (!pauseOpen) toggleMap(!mapOpen);
 });
-touchPause?.addEventListener('pointerdown', event => {
-  event.preventDefault();
+touchPause?.addEventListener('click', () => {
   togglePause(!pauseOpen);
 });
 
 resume.addEventListener('click', () => {
-  pauseOpen = false;
-  pause.classList.add('hidden');
-  syncTouchControls();
+  togglePause(false);
   lockGame();
 });
 
@@ -1862,6 +1897,7 @@ function openInteraction(target) {
   interactionText.textContent = data.text;
   interactionPanel.classList.remove('hidden');
   syncTouchControls();
+  interactionClose.focus();
   if (document.pointerLockElement) document.exitPointerLock();
 }
 
@@ -1869,6 +1905,8 @@ function toggleMap(open) {
   mapOpen = open;
   mapOverlay.classList.toggle('hidden', !open);
   syncTouchControls();
+  if (open) document.querySelector('#map-close')?.focus();
+  else if (!pauseOpen) renderer.domElement.focus?.();
   if (open && document.pointerLockElement) document.exitPointerLock();
   if (!open && !pauseOpen) lockGame();
 }
@@ -2140,6 +2178,7 @@ function updateWorldLighting() {
 let shadowRefreshTimer = 0;
 let lastClockDisplay = null;
 let lastMapPosition = '';
+let lastFrozenRender = 0;
 function animate() {
   requestAnimationFrame(animate);
   const frozen = isSimulationFrozen({
@@ -2147,6 +2186,16 @@ function animate() {
     mapOpen,
     interactionOpen: !interactionPanel.classList.contains('hidden')
   });
+  if (frozen) {
+    // Static frame: skip all per-frame world work, render at 10fps.
+    syncTouchControls();
+    const now = performance.now();
+    if (now - lastFrozenRender >= 100) {
+      lastFrozenRender = now;
+      renderer.render(scene, camera);
+    }
+    return;
+  }
   // shadowMap.autoUpdate is off for performance, but without needsUpdate the
   // shadow map is never rendered at all. Refresh every shadowRefreshInterval
   // frames (~4x/sec on hardware) so the player, NPC and moved doors keep live
@@ -2210,6 +2259,17 @@ function animate() {
     mapPlayer.style.left = mapX + '%';
     mapPlayer.style.top = mapZ + '%';
   }
+  // Shadow frustum follows the player in snapped cells so the tight
+  // 140m shadow camera stays sharp without swimming every frame.
+  const shadowCellX = Math.round(player.position.x / 8) * 8;
+  const shadowCellZ = Math.round(player.position.z / 8) * 8;
+  if (valueChanged(animate.shadowCell, shadowCellX + '/' + shadowCellZ)) {
+    animate.shadowCell = shadowCellX + '/' + shadowCellZ;
+    moon.position.set(shadowCellX - 45, 55, shadowCellZ + 32);
+    moon.target.position.set(shadowCellX, 0, shadowCellZ);
+    moon.target.updateMatrixWorld();
+    renderer.shadowMap.needsUpdate = true;
+  }
   renderer.render(scene, camera);
 }
 
@@ -2220,7 +2280,13 @@ addEventListener('beforeunload', () => {
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
+  const budget = getRenderBudget({
+    mobile: window.matchMedia('(max-width: 800px), (pointer: coarse)').matches,
+    devicePixelRatio, width: innerWidth, height: innerHeight
+  });
+  renderer.setPixelRatio(budget.pixelRatio);
   renderer.setSize(innerWidth, innerHeight);
+  syncTouchControls();
   cameraInitialized = false;
   cameraController.reset();
 });
@@ -2231,7 +2297,7 @@ let loadingFinished = false;
 const finishLoading = () => {
   if (!loadingScreen || loadingScreen.classList.contains('hidden')) return;
   const elapsed = performance.now() - loadingStarted;
-  if (window.__emptyhellWorldReady || elapsed > 4500) { loadingFinished = true; loadingScreen.classList.add('hidden'); }
+  if (window.__emptyhellWorldReady || elapsed > 4500) { loadingFinished = true; loadingScreen.classList.add('hidden'); loadingScreen.setAttribute('aria-hidden', 'true'); }
   else setTimeout(finishLoading, 100);
 };
 finishLoading();

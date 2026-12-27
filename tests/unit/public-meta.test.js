@@ -16,3 +16,13 @@ test('public shell metadata promises no unreleased material', () => {
   const head = html.slice(0, html.indexOf('</head>'));
   assert.doesNotMatch(head, /coming soon|loading\.\.\.|placeholder/i);
 });
+
+test('public shell is accessible without JavaScript and to keyboard users', () => {
+  assert.match(html, /<link rel="icon" href="data:image\/svg\+xml,/);
+  assert.match(html, /<noscript>/);
+  assert.match(html, /id="loading"[^>]*role="status"/);
+  assert.match(html, /id="pause"[^>]*role="dialog"[^>]*aria-modal="true"[^>]*aria-labelledby="pause-title"/);
+  assert.match(html, /id="interaction-panel"[^>]*role="dialog"/);
+  assert.match(html, /id="map-overlay"[^>]*role="dialog"/);
+  assert.match(html, /<button type="button" id="touch-pause"/);
+});

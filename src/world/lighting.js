@@ -4,9 +4,9 @@ const MORNING = Object.freeze({
   sunIntensity: 1.15,
   hemiIntensity: 0.68,
   warmIntensity: 5.5,
-  fogDensity: 0.0068,
-  skyTopColor: 0x202a35,
-  skyHorizonColor: 0x77808a
+  fogDensity: 0.0046,
+  skyTopColor: 0x2a3550,
+  skyHorizonColor: 0x8a7f8d
 });
 
 const DAY = Object.freeze({
@@ -15,9 +15,9 @@ const DAY = Object.freeze({
   sunIntensity: 1.62,
   hemiIntensity: 0.86,
   warmIntensity: 6.5,
-  fogDensity: 0.0052,
-  skyTopColor: 0x5d7182,
-  skyHorizonColor: 0xb2b8b9
+  fogDensity: 0.0036,
+  skyTopColor: 0x546a86,
+  skyHorizonColor: 0xb8b0a4
 });
 
 const EVENING = Object.freeze({
@@ -26,7 +26,7 @@ const EVENING = Object.freeze({
   sunIntensity: 0.92,
   hemiIntensity: 0.62,
   warmIntensity: 11.5,
-  fogDensity: 0.0072,
+  fogDensity: 0.0052,
   skyTopColor: 0x302d35,
   skyHorizonColor: 0xa07868
 });
@@ -37,7 +37,7 @@ const NIGHT = Object.freeze({
   sunIntensity: 0.42,
   hemiIntensity: 0.48,
   warmIntensity: 8.5,
-  fogDensity: 0.0082,
+  fogDensity: 0.0062,
   skyTopColor: 0x090f18,
   skyHorizonColor: 0x252e3a
 });

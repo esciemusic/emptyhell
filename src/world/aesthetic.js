@@ -6,7 +6,12 @@ export const EVERYBODY_AESTHETIC = Object.freeze({
     street: 0x343638,
     skin: 0x765b4c,
     clothing: 0x171b20,
-    accent: 0x6f86a8
+    accent: 0x6f86a8,
+    // EVERYBODY visual language: black, concrete gray, blue, purple, amber.
+    concrete: 0x343638,
+    blue: 0x4a6fa5,
+    purple: 0x5b4a8a,
+    amber: 0xc98a3d
   }),
   camera: Object.freeze({
     distance: 4.45,

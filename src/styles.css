@@ -162,3 +162,34 @@ body{
   background:rgba(111,134,168,.12);
   border-color:rgba(111,134,168,.55);
 }
+
+/* EVERYBODY grade: black, concrete gray, blue, purple, amber.
+   Graphic-novel hard edges, no glossy blur. */
+:root{
+  --void:#08090b; --concrete:#343638; --blue:#4a6fa5;
+  --purple:#5b4a8a; --amber:#c98a3d; --paper:#e7e1d5;
+}
+.noscript{position:fixed;inset:0;z-index:200;display:grid;place-content:center;background:#08090b;color:#e7e1d5;font-size:13px;letter-spacing:.08em;padding:24px;text-align:center}
+.loading{background:radial-gradient(circle at 50% 45%,rgba(91,74,138,.22),rgba(8,9,11,.98) 62%)}
+.loading span{color:var(--amber)}
+.hud-brand{border-left:3px solid var(--amber);padding-left:8px}
+.hud-state{color:rgba(167,180,204,.62)}
+.interaction-prompt{border-color:rgba(201,138,61,.55);color:var(--paper)}
+.pause,.interaction-panel,.map-overlay{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(4,4,6,.66)}
+.pause-panel,.interaction-card,.map-card{
+  background:rgba(10,10,13,.94);border:1px solid var(--concrete);
+  border-top:3px solid var(--purple);box-shadow:10px 10px 0 rgba(0,0,0,.45);
+}
+.pause-kicker,.interaction-kicker,.map-kicker{color:var(--amber)}
+.world-status{border-left-color:var(--purple);background:rgba(91,74,138,.12)}
+.pause button,.interaction-card button,.map-head button{background:#14151a}
+.pause button:hover,.interaction-card button:hover,.map-head button:hover{border-color:var(--amber);background:rgba(201,138,61,.14)}
+.touch-action:focus-visible,.pause button:focus-visible,.interaction-card button:focus-visible,.map-head button:focus-visible,canvas:focus-visible{
+  outline:2px solid var(--amber);outline-offset:3px;
+}
+.touch-stick{border-color:rgba(74,111,165,.5)}
+.touch-knob{border-color:rgba(74,111,165,.75);background:rgba(74,111,165,.16)}
+.touch-action:active{background:rgba(91,74,138,.35);border-color:var(--purple)}
+.map-player{background:var(--amber);box-shadow:0 0 0 5px rgba(201,138,61,.14),0 0 18px rgba(201,138,61,.65)}
+.world-map-svg line.major{stroke:rgba(74,111,165,.55)}
+.world-map-svg #map-rail line{stroke:rgba(139,116,199,.5)}
