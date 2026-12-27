@@ -12,6 +12,7 @@ import { shouldRunExpensiveUpdate, getRenderBudget, getShadowRefreshIntervalFram
 import { getEverybodyAesthetic } from './world/aesthetic.js';
 import { getSurfaceTreatment } from './world/surfaces.js';
 import { getWorldLighting } from './world/lighting.js';
+import { isSimulationFrozen, simulationDelta, valueChanged, createCollider, removeCollider } from './world/frame-state.js';
 
 const surfaceTreatment = getSurfaceTreatment();
 const aesthetic = getEverybodyAesthetic({ reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
@@ -120,6 +121,7 @@ function sidewalk(width, length, x, z, rotation=0) {
 }
 
 const colliders = [];
+let simulationTime = 0;
 const polygonColliders = [];
 const collisionMeshes = [];
 const playerRadius = 0.48;
@@ -129,8 +131,10 @@ const livingWindows = [];
 const livingWindowLights = [];
 
 function addCollider(x, z, w, d, mesh=null) {
-  colliders.push({ minX:x-w/2, maxX:x+w/2, minZ:z-d/2, maxZ:z+d/2 });
+  const collider = createCollider(x, z, w, d);
+  colliders.push(collider);
   if (mesh) collisionMeshes.push(mesh);
+  return collider;
 }
 
 function addPolygonCollider(points, mesh=null) {
@@ -438,7 +442,7 @@ function updateSnow(dt) {
     positions[p] += snowDrift[i] * dt;
     positions[p+2] += .12 * dt;
     if (positions[p+1] < .15) {
-      positions[p] = WORLD.minX + seededUnit(i*3 + Math.floor(clock.elapsedTime)) * (WORLD.maxX-WORLD.minX);
+      positions[p] = WORLD.minX + seededUnit(i*3 + Math.floor(simulationTime)) * (WORLD.maxX-WORLD.minX);
       positions[p+1] = 32 + seededUnit(i*5 + 17) * 8;
       positions[p+2] = WORLD.minZ + seededUnit(i*7 + 31) * (WORLD.maxZ-WORLD.minZ);
     }
@@ -830,7 +834,7 @@ for (let i=0;i<6;i++) {
   cable.rotation.y=Math.PI/2;
 }
 const lowerGate=box(6,2.7,.22,lowerGlowMat,382,1.35,-243,{castShadow:true});
-if (!lowerSignalHeard) addCollider(382,-243,6,.22,lowerGate);
+const lowerGateCollider = lowerSignalHeard ? null : addCollider(382,-243,6,.22,lowerGate);
 if (lowerSignalHeard) lowerGate.position.y = 3.1;
 const lowerLamp=new THREE.PointLight(0x6b45c8,.85,9,2);
 lowerLamp.position.set(382,2.35,-228);
@@ -919,8 +923,9 @@ function completeSublevelSignal() {
   lowerSignalHeard = true;
   lowerGate.userData = { ...(lowerGate.userData || {}), powered: true };
   try { localStorage.setItem(lowerSignalStorageKey, 'heard'); } catch {}
-  const index = colliders.indexOf(lowerGate);
-  if (index >= 0) colliders.splice(index, 1);
+  // colliders holds bounds objects, not meshes: remove the exact entry
+  // addCollider returned, or the raised gate stays invisibly solid.
+  if (lowerGateCollider) removeCollider(colliders, lowerGateCollider);
   lowerGate.position.y = 3.1;
   updateWorldStatus();
 }
@@ -1574,13 +1579,16 @@ const pause = document.querySelector('#pause');
 const resume = document.querySelector('#resume');
 let pauseOpen = false;
 
+const mobileControls = document.querySelector('#mobile-controls');
+let touchControlsVisible = null;
 function setTouchControlsVisible(visible) {
-  const controls = document.querySelector('#mobile-controls');
-  if (!controls || !controlsEnabled) return;
-  controls.style.display = visible ? 'block' : 'none';
-  controls.style.visibility = visible ? 'visible' : 'hidden';
-  controls.style.opacity = visible ? '1' : '0';
-  controls.setAttribute('aria-hidden', visible ? 'false' : 'true');
+  if (!mobileControls || !controlsEnabled) return;
+  if (!valueChanged(touchControlsVisible, visible)) return;
+  touchControlsVisible = visible;
+  mobileControls.style.display = visible ? 'block' : 'none';
+  mobileControls.style.visibility = visible ? 'visible' : 'hidden';
+  mobileControls.style.opacity = visible ? '1' : '0';
+  mobileControls.setAttribute('aria-hidden', visible ? 'false' : 'true');
 }
 
 function syncTouchControls() {
@@ -1790,10 +1798,14 @@ function updateInteraction(dt = 0) {
   interactionUpdateTimer = 0.08;
   const target = nearestInteraction();
   activeInteraction = target;
-  interactionPrompt.classList.toggle('hidden', !target);
-  if (touchInteract) touchInteract.disabled = !target;
-  if (target) {
-    interactionPrompt.textContent = 'OBSERVE  ·  ' + target.userData.interaction.title;
+  const promptText = target ? 'OBSERVE  ·  ' + target.userData.interaction.title : '';
+  if (valueChanged(updateInteraction.promptText, promptText)) {
+    updateInteraction.promptText = promptText;
+    interactionPrompt.classList.toggle('hidden', !target);
+    if (target) interactionPrompt.textContent = promptText;
+  }
+  if (touchInteract && valueChanged(touchInteract.disabled, !target)) {
+    touchInteract.disabled = !target;
   }
 }
 
@@ -2037,7 +2049,7 @@ function updateRoutineNpc(dt = 0) {
     if (anchor) routineNpc.position.copy(anchor);
   }
   routineNpc.rotation.y = segment.id === 'street' ? Math.PI * .5 : segment.id === 'library' ? -Math.PI * .25 : 0;
-  routineNpcBody.position.y = 1.05 + (reducedMotion ? 0 : Math.sin(clock.elapsedTime * 1.8) * .018);
+  routineNpcBody.position.y = 1.05 + (reducedMotion ? 0 : Math.sin(simulationTime * 1.8) * .018);
 }
 
 const cameraPosition = new THREE.Vector3();
@@ -2126,25 +2138,36 @@ function updateWorldLighting() {
 }
 
 let shadowRefreshTimer = 0;
+let lastClockDisplay = null;
+let lastMapPosition = '';
 function animate() {
   requestAnimationFrame(animate);
+  const frozen = isSimulationFrozen({
+    pauseOpen,
+    mapOpen,
+    interactionOpen: !interactionPanel.classList.contains('hidden')
+  });
   // shadowMap.autoUpdate is off for performance, but without needsUpdate the
   // shadow map is never rendered at all. Refresh every shadowRefreshInterval
   // frames (~4x/sec on hardware) so the player, NPC and moved doors keep live
   // shadows without a full shadow pass every frame.
-  shadowRefreshTimer += 1;
-  if (shadowRefreshTimer >= shadowRefreshInterval) {
+  if (!frozen) shadowRefreshTimer += 1;
+  if (!frozen && shadowRefreshTimer >= shadowRefreshInterval) {
     shadowRefreshTimer = 0;
     renderer.shadowMap.needsUpdate = true;
   }
-  const dt = Math.min(clock.getDelta(), .05);
-  if (!pauseOpen && !mapOpen) worldClock.update(dt);
+  const dt = simulationDelta(Math.min(clock.getDelta(), .05), frozen);
+  simulationTime += dt;
+  worldClock.update(dt);
   worldClockSaveTimer += dt;
   if (worldClockSaveTimer >= 10) {
     worldClockSaveTimer = 0;
     try { localStorage.setItem(worldClockStorageKey, String(worldClock.minutes)); } catch {}
   }
-  if (worldClockDisplay) worldClockDisplay.textContent = worldClock.display;
+  if (worldClockDisplay && valueChanged(lastClockDisplay, worldClock.display)) {
+    lastClockDisplay = worldClock.display;
+    worldClockDisplay.textContent = lastClockDisplay;
+  }
   updateWorldLighting();
   updateRoutineNpc(dt);
   move(dt);
@@ -2153,13 +2176,13 @@ function animate() {
   const moving = locked && (Math.abs(velocity.x) + Math.abs(velocity.z) > .15);
   const speedRatio = THREE.MathUtils.clamp(Math.hypot(velocity.x, velocity.z) / 7, 0, 1);
   const bob = reducedMotion ? 0 : (moving
-    ? Math.sin(clock.elapsedTime * (10.5 + speedRatio * 2.5)) * .018 * speedRatio
+    ? Math.sin(simulationTime * (10.5 + speedRatio * 2.5)) * .018 * speedRatio
     : 0);
   player.position.y = bob;
   player.rotation.y = yaw;
 
   for (const source of streetLights) {
-    const flicker = Math.sin(clock.elapsedTime * 5.7 + source.seed) * .025 + Math.sin(clock.elapsedTime * 13.1 + source.seed * 1.7) * .012;
+    const flicker = Math.sin(simulationTime * 5.7 + source.seed) * .025 + Math.sin(simulationTime * 13.1 + source.seed * 1.7) * .012;
     const restored = source.restored || powerRestored;
     const target = restored ? source.base : source.base * .18;
     source.light.intensity = target * (1 + flicker);
@@ -2167,21 +2190,26 @@ function animate() {
   }
 
   if (encounterBeacon.visible) {
-    const pulse = .5 + .5 * Math.sin(clock.elapsedTime * 2.4);
+    const pulse = .5 + .5 * Math.sin(simulationTime * 2.4);
     beaconRing.scale.setScalar(.92 + pulse * .12);
     beaconRing.rotation.z += dt * (.22 + pulse * .08);
     beaconLight.intensity = .42 + pulse * .42;
     encounterBeaconMat.emissiveIntensity = .25 + pulse * .35;
   }
 
-  updateInteraction(dt);
-  // Keep touch controls derived from the authoritative modal state every frame.
-  // This closes any initialization-order race between async world loading and UI state.
+  if (!frozen) updateInteraction(dt);
+  // Keep touch controls derived from the authoritative modal state. The
+  // setter caches, so this per-frame sync writes to the DOM only on change
+  // while still closing any initialization-order race.
   syncTouchControls();
   const mapX = ((player.position.x - WORLD.minX) / (WORLD.maxX - WORLD.minX)) * 100;
   const mapZ = ((player.position.z - WORLD.minZ) / (WORLD.maxZ - WORLD.minZ)) * 100;
-  mapPlayer.style.left = mapX + '%';
-  mapPlayer.style.top = mapZ + '%';
+  const mapPosition = mapX.toFixed(2) + '%/' + mapZ.toFixed(2) + '%';
+  if (valueChanged(lastMapPosition, mapPosition)) {
+    lastMapPosition = mapPosition;
+    mapPlayer.style.left = mapX + '%';
+    mapPlayer.style.top = mapZ + '%';
+  }
   renderer.render(scene, camera);
 }
 
