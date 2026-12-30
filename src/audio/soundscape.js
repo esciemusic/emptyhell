@@ -105,6 +105,7 @@ export function createSoundscape(options = {}) {
   let stepSide = 1;
   let eventTimer = 6 + random() * 8;
   let profile = ambienceProfile(8);
+  let lastProfileHour = null;
   const layers = {};
 
   function persist() {
@@ -361,7 +362,10 @@ export function createSoundscape(options = {}) {
     // environmental events. Frozen/ducked states call with speed 0.
     update(dt, { speed = 0, hour } = {}) {
       if (!started || disposed || !(dt > 0)) return;
-      if (hour !== undefined) this.setHour(hour);
+      if (hour !== undefined && (lastProfileHour === null || Math.abs(hour - lastProfileHour) >= 0.02)) {
+        lastProfileHour = hour;
+        this.setHour(hour);
+      }
       const interval = footstepInterval(speed);
       if (Number.isFinite(interval)) {
         stepTimer -= dt;

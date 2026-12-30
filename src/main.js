@@ -666,7 +666,7 @@ function addRailPolyline(points) {
 
 async function loadVerifiedRailway() {
   try {
-    const response=await fetch('./data/first_sector_railway_runtime.json',{cache:'no-store'});
+    const response=await fetch('./data/first_sector_railway_runtime.json');
     if(!response.ok) throw new Error('railway layer HTTP '+response.status);
     const data=await response.json();
     addRailwayToMap(data.features || []);
@@ -1127,8 +1127,15 @@ function updateWorldStatus() {
   };
   const objective = currentObjective(missionState);
   const progress = missionProgressCount(missionState);
-  if (objectiveTitle) objectiveTitle.textContent = objective.title;
-  if (objectiveDetail) objectiveDetail.textContent = objective.detail + ' · ' + progress.done + '/' + progress.total;
+  const objectiveDetailText = objective.detail + ' · ' + progress.done + '/' + progress.total;
+  if (objectiveTitle && valueChanged(updateWorldStatus.objectiveTitle, objective.title)) {
+    updateWorldStatus.objectiveTitle = objective.title;
+    objectiveTitle.textContent = objective.title;
+  }
+  if (objectiveDetail && valueChanged(updateWorldStatus.objectiveDetail, objectiveDetailText)) {
+    updateWorldStatus.objectiveDetail = objectiveDetailText;
+    objectiveDetail.textContent = objectiveDetailText;
+  }
   if (objectiveHud) objectiveHud.classList.toggle('complete', objective.complete);
   if (worldStatus) worldStatus.textContent += ' · OBJECTIVE: ' + objective.title;
 }
@@ -2049,6 +2056,10 @@ function toggleMap(open) {
   soundscape.setDucked(open || pauseOpen);
   soundscape.ui(open ? 'open' : 'close');
   mapOverlay.classList.toggle('hidden', !open);
+  if (open && mapPlayer) {
+    mapPlayer.style.left = ((player.position.x - WORLD.minX) / (WORLD.maxX - WORLD.minX)) * 100 + '%';
+    mapPlayer.style.top = ((player.position.z - WORLD.minZ) / (WORLD.maxZ - WORLD.minZ)) * 100 + '%';
+  }
   syncTouchControls();
   if (open) document.querySelector('#map-close')?.focus();
   else if (!pauseOpen) renderer.domElement.focus?.();
@@ -2324,7 +2335,6 @@ function updateWorldLighting() {
 
 let shadowRefreshTimer = 0;
 let lastClockDisplay = null;
-let lastMapPosition = '';
 let lastFrozenRender = 0;
 function animate() {
   requestAnimationFrame(animate);
@@ -2402,14 +2412,6 @@ function animate() {
   // setter caches, so this per-frame sync writes to the DOM only on change
   // while still closing any initialization-order race.
   syncTouchControls();
-  const mapX = ((player.position.x - WORLD.minX) / (WORLD.maxX - WORLD.minX)) * 100;
-  const mapZ = ((player.position.z - WORLD.minZ) / (WORLD.maxZ - WORLD.minZ)) * 100;
-  const mapPosition = mapX.toFixed(2) + '%/' + mapZ.toFixed(2) + '%';
-  if (valueChanged(lastMapPosition, mapPosition)) {
-    lastMapPosition = mapPosition;
-    mapPlayer.style.left = mapX + '%';
-    mapPlayer.style.top = mapZ + '%';
-  }
   // Shadow frustum follows the player in snapped cells so the tight
   // 140m shadow camera stays sharp without swimming every frame.
   const shadowCellX = Math.round(player.position.x / 8) * 8;
@@ -2433,7 +2435,8 @@ addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   const budget = getRenderBudget({
     mobile: window.matchMedia('(max-width: 800px), (pointer: coarse)').matches,
-    devicePixelRatio, width: innerWidth, height: innerHeight
+    devicePixelRatio, width: innerWidth, height: innerHeight,
+    software: softwareRenderer
   });
   renderer.setPixelRatio(budget.pixelRatio);
   renderer.setSize(innerWidth, innerHeight);

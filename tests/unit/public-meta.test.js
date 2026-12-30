@@ -9,7 +9,7 @@ test('public shell carries share metadata pointing at the live URL', () => {
   assert.match(html, /<link rel="canonical" href="https:\/\/esciemusic\.github\.io\/emptyhell\/">/);
   assert.match(html, /<meta property="og:url" content="https:\/\/esciemusic\.github\.io\/emptyhell\/">/);
   assert.match(html, /<meta property="og:title" content="EMPTYHELL — ESCIE">/);
-  assert.match(html, /<meta name="twitter:card" content="summary">/);
+  assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);
 });
 
 test('public shell metadata promises no unreleased material', () => {

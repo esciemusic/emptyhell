@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="EMPTYHELL — ESCIE">
+  <rect width="1200" height="630" fill="#05080d"/>
+  <rect width="1200" height="630" fill="#0a1424" opacity="0.55"/>
+  <circle cx="980" cy="120" r="58" fill="#5b4a8a" opacity="0.8"/>
+  <circle cx="958" cy="104" r="52" fill="#05080d" opacity="0.35"/>
+  <g fill="#0d1622">
+    <rect x="0" y="360" width="120" height="270"/>
+    <rect x="110" y="300" width="90" height="330"/>
+    <rect x="195" y="390" width="140" height="240"/>
+    <rect x="330" y="260" width="80" height="370"/>
+    <rect x="405" y="340" width="120" height="290"/>
+    <rect x="690" y="320" width="110" height="310"/>
+    <rect x="795" y="250" width="85" height="380"/>
+    <rect x="875" y="370" width="150" height="260"/>
+    <rect x="1020" y="310" width="180" height="320"/>
+  </g>
+  <g fill="#c98a3d" opacity="0.75">
+    <rect x="140" y="340" width="10" height="14"/><rect x="165" y="390" width="10" height="14"/>
+    <rect x="355" y="310" width="10" height="14"/><rect x="355" y="370" width="10" height="14"/>
+    <rect x="440" y="390" width="10" height="14"/><rect x="725" y="370" width="10" height="14"/>
+    <rect x="820" y="300" width="10" height="14"/><rect x="820" y="360" width="10" height="14"/>
+    <rect x="930" y="420" width="10" height="14"/><rect x="1080" y="360" width="10" height="14"/>
+  </g>
+  <rect y="600" width="1200" height="30" fill="#e8e4da" opacity="0.12"/>
+  <path d="M520 430V210h160M520 320h130M520 430h160" stroke="#c98a3d" stroke-width="26" fill="none"/>
+  <text x="600" y="520" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="72" letter-spacing="14" fill="#e8e4da">EMPTYHELL</text>
+  <text x="600" y="568" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="28" letter-spacing="10" fill="#c98a3d">ESCIE · MONTRÉAL</text>
+</svg>
