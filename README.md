@@ -27,8 +27,14 @@ LOAD → SPAWN → MOVE → LOOK → OBSERVE → PAUSE/MAP
   winter snow, street lights, and a routine NPC with bounded awareness.
 - A signal progression chain — discovery signals, route, transmission,
   encounter, fragment, trail, restored power, powered access, chamber,
-  descent, and the lower signal — persisted in `localStorage`, so progress
-  survives reloads. The pause screen reports the current stage.
+  descent, the lower signal, then through the gate into the building:
+  stairwell, meter-room breaker, rooftop door — persisted in
+  `localStorage`, so progress survives reloads. An always-visible
+  objective HUD names the current beat; the pause screen reports the
+  current stage.
+- A procedural Montréal-winter soundscape (wind, snow hush, city hum,
+  traffic, far train, footsteps, UI tones) synthesized with WebAudio —
+  no audio files. Starts on first input; mute/volume in pause, persisted.
 - Map overlay of the active slice, interaction panels, and pause that
   freezes world simulation (clock, snow, NPC, movement).
 - Procedural surface textures (brick, concrete, asphalt, snow) generated
@@ -47,6 +53,7 @@ map/terrain/street data must be verified before production world-building.
 | Mouse | Look (click the game to pointer-lock) |
 | E | Observe / interact |
 | M | Map |
+| N | Sound on/off |
 | Escape | Pause / close modal |
 | Touch stick + drag | Move / look on mobile |
 | OBS · M · Ⅱ | Observe · map · pause on mobile |
@@ -69,10 +76,12 @@ GitHub Pages deploys `main` via `.github/workflows/pages.yml`.
 ## Layout
 
 - `src/main.js` — world construction, progression, input, render loop
+- `src/audio/` — procedural WebAudio soundscape (no audio assets)
 - `src/player/` — movement, camera, interaction, input capabilities, trace
 - `src/world/` — clock, lighting, routine, perception, knowledge,
-  performance budget, aesthetic palette, surfaces, procedural textures,
-  frame-state (pause/modal freeze, colliders, DOM-write caching)
+  missions/objective chain, performance budget, aesthetic palette,
+  surfaces, procedural textures, frame-state (pause/modal freeze,
+  colliders, DOM-write caching)
 - `src/contracts/` — global identity contract
 - `data/` — verified geometry inputs
 - `tests/unit/` — Node tests; `tests/smoke.spec.js` — Playwright smoke

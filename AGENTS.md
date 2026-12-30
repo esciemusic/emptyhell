@@ -25,13 +25,16 @@ This repo is **EMPTYHELL**, the public virtual world/game layer of ESCIE. Everyt
 ## Hard rules
 
 - Label information CONFIRMED / OBSERVED / INFERRED / PROPOSED /
-  UNKNOWN. Never invent decisions, facts, or requirements.
+  UNKNOWN / BLOCKED. Never invent decisions, facts, or requirements.
+  Claim ladder: written, tested, merged, deployed, live-verified,
+  cuhz phone-confirmed — never claim a higher rung than verified;
+  cuhz's device report beats a green test run.
 - **Sealed unreleased music stays hidden until it drops.** No album
   or track names, codenames, teasers, or lyrics in public copy, docs,
   tests, metadata, or player. Do not name it. Current public wording:
   "Still in the lab."
-- **Identity secret publicly.** Silhouettes / symbolic midnight blue
-  white-cashew bandana only in visuals; no identifiable person,
+- **Identity secret publicly.** Silhouettes / symbolic midnight-blue/gold
+  bandana, always on the left side, only in visuals; no identifiable person,
   characters, or animal mascots. Never put him or a person in
   site/section images.
 - **Infrastructure stays; optional/not-ready functions stay hidden
@@ -41,8 +44,8 @@ This repo is **EMPTYHELL**, the public virtual world/game layer of ESCIE. Everyt
   Christian. Tiny approved landscape crosses only, never accumulating.
 - Privacy by default. Never ask him to paste SIN, date of birth, ID
   numbers/photos, passwords, tokens, or card details.
-- Visuals: dark, sinister, true-photo realistic; midnight blue
-  white-cashew bandana, gold, purple smoke, Montréal skyline; faded
+- Visuals: dark, sinister, true-photo realistic; midnight-blue/gold
+  bandana always left, gold, purple smoke, Montréal skyline; faded
   blend, no hard edges; correct proportions; no text unless asked.
 - Interfaces: clean, uncluttered, hidden index navigation, preserve
   data containers, accessibility, responsive touch/keyboard.

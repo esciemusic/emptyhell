@@ -31,11 +31,11 @@ button{font:inherit;color:inherit}
 .pause-panel h1,.interaction-card h2,.map-card h2{margin:10px 0 8px;letter-spacing:.08em;font-weight:600}
 .pause-panel p,.interaction-card p{color:var(--muted);font-size:12px;line-height:1.65}
 .world-status{margin:16px 0;padding:10px;border-left:2px solid var(--blue);background:rgba(79,140,255,.06);font-size:10px;color:var(--muted)}
-.pause button,.interaction-card button,.map-head button{border:1px solid var(--line-strong);background:rgba(231,228,220,.04);padding:10px 14px;cursor:pointer}
+.pause button,.interaction-card button,.map-head button{border:1px solid var(--line-strong);background:rgba(231,228,220,.04);padding:10px 14px;min-height:44px;cursor:pointer}
 .pause button:hover,.interaction-card button:hover,.map-head button:hover{border-color:rgba(79,140,255,.7);background:var(--blue-soft)}
 .map-card{width:min(94vw,920px);padding:18px}
 .map-head{display:flex;align-items:center;justify-content:space-between}
-.map-head button{width:38px;height:38px;padding:0;font-size:20px}
+.map-head button{width:44px;height:44px;padding:0;font-size:20px}
 .map{position:relative;height:min(68vh,620px);margin-top:14px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(circle at 50% 50%,rgba(38,52,65,.28),rgba(4,7,10,.96))}
 .map-city{position:absolute;top:12px;left:14px;z-index:2;font-size:9px;letter-spacing:.22em;color:var(--muted)}
 .world-map-svg{position:absolute;inset:0;width:100%;height:100%}
